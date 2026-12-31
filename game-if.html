@@ -268,6 +268,7 @@ th{width:8.5em;font:700 14px "JetBrains Mono",monospace;white-space:nowrap}
 .vbx.bump b{transform:scale(1.12)}
 .cards button.hasv::before{content:"🎬 "}
 .vcode [data-l=""]::after{display:none}
+.note.auto .nrow{display:none}
 </style>
 </head>
 <body>
@@ -496,12 +497,16 @@ function choices(box,list,onPick){
 function markChoices(box,right,picked){box.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.v===right)b.classList.add('good');else if(b.dataset.v===picked)b.classList.add('bad')})}
 
 /* ---------- note & detail ---------- */
+let autoT=0;
 function showNote(o){
   note.style.setProperty('--c',o.c);$('nHead').textContent=o.head;$('nBody').replaceChildren(...o.body);
   $('nCode').hidden=!o.code;if(o.code)$('nCode').replaceChildren(...codeNodes(o.code));
   $('nHint').textContent=o.hint||'';$('next').textContent=o.btn;onNext=o.next;
   $('nMore').hidden=!o.more;if(o.more){$('nMore').textContent=o.more[0];onMore=o.more[1]}
-  note.hidden=false;note.scrollTop=0;$('next').focus({preventScroll:true});
+  clearTimeout(autoT);note.classList.toggle('auto',!!o.auto);
+  note.hidden=false;note.scrollTop=0;
+  if(o.auto){const go=()=>{if(note.hidden||onNext!==o.next)return;if(!det.hidden||!vid.hidden){autoT=setTimeout(go,400);return}o.next()};autoT=setTimeout(go,o.auto)}
+  else $('next').focus({preventScroll:true});
 }
 function showDetail(d){
   det.style.setProperty('--c',d.c);det.replaceChildren();
@@ -849,7 +854,7 @@ $('vRate').addEventListener('click',()=>{V.rate=V.rate===1?1.25:V.rate===1.25?.8
 $('vProg').addEventListener('click',e=>{const r=$('vProg').getBoundingClientRect(),t=(e.clientX-r.left)/r.width*V.flat.reduce((a,x)=>a+vEst(x.l),0);let acc=0,n=0;for(;n<V.flat.length-1;n++){acc+=vEst(V.flat[n].l);if(acc>t)break}vGo(n,true)});
 function afterAnswer(ok,head,body,k,last){
   const card=DET[k];
-  showNote({c:ok?'var(--yes)':'var(--no)',head:(ok?'정답! ':'아쉬워요! ')+head,body,hint:last?'':'다 읽었으면 다음으로 넘어가세요.',
+  showNote({auto:ok&&!last?2000:0,c:ok?'var(--yes)':'var(--no)',head:(ok?'정답! ':'아쉬워요! ')+head,body,hint:last?'':'다 읽었으면 다음으로 넘어가세요.',
     btn:last?'결과 보기 ▶':'다음 ▶',more:[card.t+' 자세히',()=>showDetail(card)],next:()=>{note.hidden=true;if(last)finish();else{S.i++;render()}}});
 }
 function finish(){

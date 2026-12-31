@@ -208,6 +208,12 @@ th{width:8em;font-weight:700}
 .vbx.on b{box-shadow:0 0 0 4px var(--cab)}
 .vbx.bump b{transform:scale(1.12)}
 .cards button.hasv::before{content:"🎬 "}
+.note.auto .nrow{display:none}
+.pop.long{animation-duration:1.7s}
+.rev{list-style:none;margin:0 0 12px;padding:0;max-height:30vh;overflow:auto;text-align:left;font-size:14px;line-height:1.45}
+.rev li{padding:7px 10px;margin-top:6px;border-radius:10px;background:#0000000d}
+.rev b{font:700 15px "JetBrains Mono",monospace;white-space:pre}
+.rev em{font-style:normal;font-weight:700;color:#d1243f}
 </style>
 </head>
 <body>
@@ -258,14 +264,14 @@ th{width:8em;font-weight:700}
       <div class="vchap" id="vChap"></div>
     </div>
     <div class="ov" id="ov">
-      <div class="ovc"><h2 id="ovT"></h2><p id="ovP"></p><button class="btn" id="go">시작하기</button></div>
+      <div class="ovc"><h2 id="ovT"></h2><p id="ovP"></p><ul class="rev" id="ovR" hidden></ul><button class="btn" id="go">시작하기</button></div>
     </div>
   </div>
   <aside class="side">
     <section class="card">
       <h2>개념 카드</h2>
       <div class="cards" id="cards"></div>
-      <p class="help">카드를 누르면 게임 화면에 자세한 설명과 🎬 영상 강의가 열려요. 게임 중에는 변수 상자나 바구니를 눌러도 돼요.</p>
+      <p class="help">카드를 누르면 게임 화면에 자세한 설명과 🎬 영상 강의가 열려요. 변수 상자 추적에서는 상자를 눌러도 돼요.</p>
     </section>
     <section class="card">
       <h2>최근 기록</h2>
@@ -386,7 +392,7 @@ const DET={
 const CARDS=[['var','변수란?'],['decl','선언과 초기화'],['assign','대입과 덮어쓰기'],['conv','자료형이 다를 때'],['swap','두 값 바꾸기'],['compound','줄임말 대입'],['nameOk','이름 규칙'],['nameNo','쓸 수 없는 이름']];
 
 const stage=$('stage'),ov=$('ov'),note=$('note'),det=$('det');
-const S={mode:'trace',run:false,paused:false,score:0,right:0,done:0,streak:0,si:0,st:0,vars:{},addr:0x1000,answered:false,cnt:{1:0,0:0},log:[]};
+const S={mode:'trace',run:false,wrong:[],score:0,right:0,done:0,streak:0,si:0,st:0,vars:{},addr:0x1000,answered:false,cnt:{1:0,0:0},log:[]};
 let onNext=null,onMore=null,deck=[],cur=null,wait=.5,last=0;
 
 const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -394,7 +400,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 const hex=n=>'0x'+n.toString(16).toUpperCase();
 const show=v=>v===UNK?'???':v;
 function codeNodes(src){const out=[];src.split('\n').forEach((ln,i)=>{if(i)out.push('\n');const k=ln.indexOf('//');if(k<0)out.push(ln);else{out.push(ln.slice(0,k),mk('span',ln.slice(k),'cm'))}});return out}
-function pop(x,y,txt){const p=mk('div',txt,'pop');p.style.left=x+'px';p.style.top=y+'px';p.style.transform='translate(-50%,0)';stage.append(p);setTimeout(()=>p.remove(),820)}
+function pop(x,y,txt,long){const p=mk('div',txt,long?'pop long':'pop');p.style.left=x+'px';p.style.top=y+'px';p.style.transform='translate(-50%,0)';stage.append(p);if(long){const h=p.offsetWidth/2+8;p.style.left=Math.max(h,Math.min(stage.clientWidth-h,x))+'px'}setTimeout(()=>p.remove(),long?1720:820)}
 function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
 function hud(){
   $('score').textContent=S.score;
@@ -406,19 +412,23 @@ function addLog(code,ok,txt){
   const L=$('log');L.replaceChildren();
   for(const [c,g,t] of S.log){const li=mk('li'),r=mk('span',g?'맞음':'틀림','r');r.style.background=g?'#0a9d6e':'#d1243f';li.append(r,mk('code',c),' '+t);L.append(li)}
 }
-function score(ok,x,y){
+function score(ok,x,y,bad){
   if(ok){const g=10+Math.min(S.streak,5)*2;S.score+=g;S.streak++;S.right++;if(x!=null)pop(x,y,'+'+g+(S.streak>2?'  '+S.streak+'연속':''))}
-  else{S.streak=0;shake();if(x!=null)pop(x,y,'땡!')}
+  else{S.streak=0;shake();if(x!=null)pop(x,y,bad||'땡!',!!bad)}
 }
 
 /* ---------- note & detail ---------- */
+let autoT=0;
 function showNote(o){
   note.className='note '+(S.mode==='trace'?'bottom':'top');note.style.setProperty('--c',o.c);
   $('nHead').textContent=o.head;$('nBody').replaceChildren(...o.body);
   $('nCode').hidden=!o.code;if(o.code)$('nCode').replaceChildren(...codeNodes(o.code));
   $('nHint').textContent=o.hint||'';$('next').textContent=o.btn;onNext=o.next;
   $('nMore').hidden=!o.more;if(o.more){$('nMore').textContent=o.more[0];onMore=o.more[1]}
-  note.hidden=false;note.scrollTop=0;$('next').focus({preventScroll:true});
+  clearTimeout(autoT);note.classList.toggle('auto',!!o.auto);
+  note.hidden=false;note.scrollTop=0;
+  if(o.auto){const go=()=>{if(note.hidden||onNext!==o.next)return;if(!det.hidden||!vid.hidden){autoT=setTimeout(go,400);return}o.next()};autoT=setTimeout(go,o.auto)}
+  else $('next').focus({preventScroll:true});
 }
 function hideNote(){note.hidden=true}
 function showDetail(d){
@@ -794,7 +804,7 @@ function answer(c){
   body.push(s[5]);
   if(lastStep)body.push(mk('br'),(S.si+1)+'단계 클리어!'+(lastStage?'':' 다음은 "'+STAGES[S.si+1].t+'" 단계예요.'));
   const card=DET[s[6]];
-  showNote({c:ok?COL[S.vars[s[1]].ty]:'#d1243f',head:(ok?'정답! ':'아쉬워요! ')+s[0],body,
+  showNote({auto:ok&&!(lastStep&&lastStage)?(lastStep?2600:1800):0,c:ok?COL[S.vars[s[1]].ty]:'#d1243f',head:(ok?'정답! ':'아쉬워요! ')+s[0],body,
     hint:'변수 상자를 누르면 그 변수의 주소와 값이 바뀐 순서를 볼 수 있어요.',
     btn:lastStep?(lastStage?'결과 보기 ▶':'다음 단계 ▶'):'다음 줄 ▶',more:[card.t+' 자세히',()=>showDetail(card)],
     next:()=>{hideNote();if(!lastStep){S.st++;showStep()}else if(!lastStage)loadStage(S.si+1);else finalTrace()}});
@@ -817,52 +827,48 @@ function draw(){if(!deck.length)deck=shuffle(NAMES.slice());return deck.pop()}
 function spawnName(){const {W}=dims(),it=draw(),el=mk('div',it[0],'tok');$('nameg').append(el);cur={it,el,x:W/2,y:-24,busy:false};place(cur)}
 function basketXY(ok){const b=$('nameg').querySelector(`.bk[data-ok="${ok}"]`),r=b.getBoundingClientRect(),s=stage.getBoundingClientRect();return [r.left-s.left+r.width/2,r.top-s.top+r.height-60]}
 function choose(ok){
-  if(S.mode!=='name'||!S.run||S.paused||!cur||cur.busy)return;
+  if(S.mode!=='name'||!S.run||!det.hidden||!cur||cur.busy)return;
   const c=cur;c.busy=true;const [x,y]=basketXY(ok);
   c.el.classList.add('fly');c.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(.7)`;c.el.style.opacity='.2';
   setTimeout(()=>{c.el.remove();const b=$('nameg').querySelector(`.bk[data-ok="${ok}"]`);b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');if(cur===c)cur=null;if(S.run)judgeName(c.it,ok,x,y-70,false)},370);
 }
 function judgeName(it,chosen,x,y,missed){
-  const ok=!missed&&it[1]===chosen;score(ok,x,y);if(ok)S.cnt[it[1]]++;
+  const ok=!missed&&it[1]===chosen;score(ok,x,y,(missed?'놓쳤어요! ':'땡! ')+it[0]+' → '+(it[1]?'사용 가능':'사용 불가'));if(ok)S.cnt[it[1]]++;else S.wrong.push(it);
   addLog(it[0],ok,'→ '+(it[1]?'사용 가능':'사용 불가'));hud();
   const done=[1,0].find(k=>S.cnt[k]>=GOAL);
   if(done!==undefined){endName(done);return}
-  S.paused=true;const body=[mk('span',it[0],'v'),' 은(는) 변수 이름으로 '+(it[1]?'쓸 수 있어요. ':'쓸 수 없어요. ')+it[2]];
-  if(missed)body.unshift('놓쳤어요! ');
-  showNote({c:ok?(it[1]?'var(--int)':'var(--chr)'):'#d1243f',head:(ok?'정답! ':'아쉬워요! ')+(it[1]?'사용 가능':'사용 불가'),body,
-    code:'int '+it[0]+' = 0;   '+(it[1]?'// 문제없음':'// 컴파일 오류'),
-    hint:'바구니를 누르면 이름 규칙을 자세히 볼 수 있어요.',btn:'다음 이름 ▶',
-    more:[(it[1]?'이름 규칙':'쓸 수 없는 이름')+' 자세히',()=>showDetail(DET[it[1]?'nameOk':'nameNo'])],
-    next:()=>{hideNote();S.paused=false;wait=.3;last=performance.now()}});
+  wait=.3;
 }
 function stepName(dt){
-  if(S.paused||!det.hidden)return;
+  if(!det.hidden)return;
   if(!cur){wait-=dt;if(wait<=0)spawnName();return}
   if(cur.busy)return;
   const {H}=dims();cur.y+=(44+Math.floor(S.right/6)*10)*dt;place(cur);
   if(cur.y>H-150){const c=cur;cur=null;c.el.remove();judgeName(c.it,null,c.x,c.y,true)}
 }
 function endName(k){
-  S.run=false;S.paused=false;hideNote();$('bhint').hidden=false;
+  S.run=false;hideNote();$('bhint').hidden=false;
   showOv((k?'사용 가능':'사용 불가')+' 바구니 '+GOAL+'개 완성!','점수 '+S.score+'점 · 사용 가능 '+S.cnt[1]+'개, 사용 불가 '+S.cnt[0]+'개를 맞혔어요.','다시 하기',true);
 }
 function startName(){
   $('nameg').querySelectorAll('.tok,.pop').forEach(n=>n.remove());cur=null;
-  Object.assign(S,{run:true,paused:false,score:0,right:0,streak:0,cnt:{1:0,0:0}});
+  Object.assign(S,{run:true,wrong:[],score:0,right:0,streak:0,cnt:{1:0,0:0}});
   hideNote();hideDetail();$('bhint').hidden=true;ov.hidden=true;wait=.4;hud();last=performance.now();
 }
 
 /* ---------- 공통 ---------- */
-function showOv(t,p,btn,top){$('ovT').textContent=t;$('ovP').textContent=p;$('go').textContent=btn;ov.classList.toggle('top',!!top);ov.hidden=false}
+function showOv(t,p,btn,top){$('ovT').textContent=t;$('ovP').textContent=p;$('go').textContent=btn;ov.classList.toggle('top',!!top);ov.hidden=false;
+  const L=[...new Set(S.wrong)],u=$('ovR');u.hidden=!L.length;
+  u.replaceChildren(...L.map(it=>{const li=mk('li');li.append(mk('b',it[0]),' → ',mk('em',it[1]?'사용 가능':'사용 불가'),'  '+it[2]);return li}));u.scrollTop=0}
 function setMode(m){
-  S.mode=m;S.run=false;S.paused=false;hideNote();hideDetail();
+  S.mode=m;S.wrong=[];S.run=false;hideNote();hideDetail();
   $('tTrace').setAttribute('aria-pressed',m==='trace');$('tName').setAttribute('aria-pressed',m==='name');
   $('trace').hidden=m!=='trace';$('nameg').hidden=m!=='name';
   $('nameg').querySelectorAll('.tok,.pop').forEach(n=>n.remove());cur=null;$('bhint').hidden=true;
   Object.assign(S,{score:0,right:0,done:0,streak:0,cnt:{1:0,0:0}});
-  if(m==='trace'){loadStage(0);showOv('변수 상자 추적','코드가 한 줄씩 실행돼요. 노란 줄을 실행하면 변수 상자에 어떤 값이 들어 있을지 골라 보세요(클릭 또는 1~4 키). 고르면 상자가 바뀌고 설명이 나와요. 5단계, '+TOTAL+'문제를 모두 풀면 끝!','시작하기')}
+  if(m==='trace'){loadStage(0);showOv('변수 상자 추적','코드가 한 줄씩 실행돼요. 노란 줄을 실행하면 변수 상자에 어떤 값이 들어 있을지 골라 보세요(클릭 또는 1~4 키). 맞히면 자동으로 다음 줄로 넘어가고, 틀리면 설명이 나와요. 5단계, '+TOTAL+'문제를 모두 풀면 끝!','시작하기')}
   else{const {W,H}=dims();const el=mk('div','my_age','tok');$('nameg').append(el);place({el,x:W/2,y:H*.13});
-    showOv('이름 짓기','떨어지는 이름을 변수 이름으로 쓸 수 있으면 "사용 가능", 없으면 "사용 불가" 바구니에 담으세요(클릭 또는 ← → 키). 담으면 설명이 나와요. 한 바구니가 먼저 '+GOAL+'개 차면 끝! 지금 바구니를 누르면 이름 규칙을 볼 수 있어요.','시작하기',true)}
+    showOv('이름 짓기','떨어지는 이름을 변수 이름으로 쓸 수 있으면 "사용 가능", 없으면 "사용 불가" 바구니에 담으세요(클릭 또는 ← → 키). 게임은 멈추지 않고, 틀린 이름은 끝난 뒤에 모아서 보여 줘요. 한 바구니가 먼저 '+GOAL+'개 차면 끝! 지금 바구니를 누르면 이름 규칙을 볼 수 있어요.','시작하기',true)}
   hud();
 }
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(S.run&&S.mode==='name')stepName(dt);requestAnimationFrame(loop)}
@@ -874,7 +880,7 @@ $('next').addEventListener('click',()=>{if(onNext)onNext()});
 $('nMore').addEventListener('click',()=>{if(onMore)onMore()});
 $('nameg').querySelectorAll('.bk').forEach(b=>b.addEventListener('click',()=>{
   const ok=+b.dataset.ok;
-  if(S.run&&!S.paused&&cur&&!cur.busy&&det.hidden)choose(ok);else showDetail(DET[ok?'nameOk':'nameNo']);
+  if(S.run)choose(ok);else showDetail(DET[ok?'nameOk':'nameNo']);
 }));
 $('cards').replaceChildren(...CARDS.map(([k,t])=>{const b=mk('button',t,VIDEOS[k]?'hasv':null);b.addEventListener('click',()=>showDetail(DET[k]));return b}));
 addEventListener('keydown',e=>{
