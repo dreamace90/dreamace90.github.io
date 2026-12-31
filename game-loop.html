@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C 반복문 아케이드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: fourth cabinet in the C classroom arcade series, with the school badge
+   IDEA   three machines that repeat: a robot hopping a number line, a star workshop grid, an inspection belt
+   PICTURE the loop variable moving: robot on i, stars filling row by row, values sorted by continue/break
+   COLOUR yellow cabinet, aubergine screen, true teal, false red, the series blue/orange/pink
+   TYPE   Jua for titles, Noto Sans KR for text, JetBrains Mono for code
+   LAYOUT laptop: stage 2/3 + concept cards; phone: title, stage, cards stacked */
+:root{color-scheme:light;--cab:#ffd23f;--scr:#241b35;--scr2:#3b2b5c;--ink:#1d1630;--int:#3a86ff;--dbl:#fb5607;--chr:#ff006e;--paper:#fffaf0;--mut:#5b5070;--yes:#0fb38a;--no:#e5383b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--cab);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(16px,4vw)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:58px;height:auto;background:#fff;border-radius:14px;padding:4px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.brand small{display:block;font:15px Jua,sans-serif;color:var(--mut);line-height:1.1}
+h1{font:400 clamp(30px,5vw,44px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-.01em}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button,.btn{font:19px Jua,sans-serif;min-height:44px;padding:6px 16px;border-radius:14px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--cab)}
+.tabs button:active,.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible{outline:3px solid var(--chr);outline-offset:3px}
+.btn.sub{font-size:17px;padding:4px 12px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+.hud{margin-left:auto;display:flex;gap:18px;align-items:center;font:22px Jua,sans-serif;white-space:nowrap}
+.hud b{font:700 20px "JetBrains Mono",monospace}
+main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.hud{margin-left:0}}
+.stage{position:relative;height:clamp(610px,80vh,720px);border-radius:24px;border:8px solid var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+ background:radial-gradient(1.6px 1.6px at 12% 18%,#fff9,#0000),radial-gradient(1.2px 1.2px at 32% 42%,#fff7,#0000),radial-gradient(2px 2px at 68% 12%,#fffb,#0000),radial-gradient(1.2px 1.2px at 84% 36%,#fff7,#0000),radial-gradient(ellipse 90% 40% at 50% 110%,#3a86ff2a,#0000),linear-gradient(var(--scr),var(--scr2))}
+.stage.shake{animation:shake .32s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.mode{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:12px}
+.qbar{flex:none;color:#fff;font:21px/1.25 Jua,sans-serif;text-align:center;margin:0}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:10px}
+.col{display:flex;flex-direction:column;gap:8px;min-height:0}
+.codep{list-style:none;margin:0;padding:8px 4px;background:#00000055;border:2px solid #ffffff22;border-radius:14px;font:500 clamp(13px,1.7vw,15px)/1.5 "JetBrains Mono",monospace;color:#e9e3ff;overflow:auto;flex:none}
+.codep li{display:flex;gap:8px;padding:0 8px;border-radius:7px;white-space:pre}
+.codep .ln{color:#8f83b5;width:1.4em;text-align:right;flex:none}
+.codep li.now{background:var(--cab);color:var(--ink)}
+.codep li.now .ln{color:var(--ink)}
+.phase{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.phase span{text-align:center;font:14px Jua,sans-serif;color:#cfc4ff;background:#ffffff12;border-radius:8px;padding:3px 2px;white-space:nowrap}
+.phase span.on{background:var(--cab);color:var(--ink)}
+.msg{color:#fff;font:700 14px/1.4 "JetBrains Mono",monospace;background:#ffffff14;border-radius:10px;padding:6px 10px;min-height:32px}
+.panel{background:#ffffff0d;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:auto;position:relative}
+.vars{display:flex;flex-wrap:wrap;gap:6px}
+.vars span{background:#fff;color:var(--ink);font:700 15px "JetBrains Mono",monospace;padding:2px 10px;border-radius:8px}
+.con{background:#000a;color:#b8f2d8;font:700 15px/1.35 "JetBrains Mono",monospace;padding:6px 10px;border-radius:8px;white-space:pre-wrap;min-height:34px}
+.quiz{flex:none}
+.ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ch button{min-height:50px;border-radius:12px;border:3px solid var(--ink);background:var(--paper);font:700 15px/1.25 "JetBrains Mono",monospace;color:var(--ink);box-shadow:0 4px 0 #000a;cursor:pointer;padding:4px 6px}
+.ch.pat button{white-space:pre;font-size:13px;line-height:1.1;text-align:left;padding:6px 10px}
+.ch button .k{font:500 12px "JetBrains Mono",monospace;color:var(--mut);margin-right:6px;vertical-align:top}
+.ch button.good{background:#b8f2d8}
+.ch button.bad{background:#ffc2cf}
+.ch button:disabled{cursor:default}
+/* number line */
+.nl{display:flex;flex-wrap:wrap;gap:6px 4px;padding-top:40px;position:relative}
+.tile{width:34px;height:30px;border-radius:7px;background:#ffffff26;color:#fff;font:700 14px/30px "JetBrains Mono",monospace;text-align:center;border-bottom:4px solid #0004}
+.tile.v{background:#ffffff55}
+.tile.lit{background:var(--cab);color:var(--ink)}
+.bot{position:absolute;left:0;top:0;width:30px;height:32px;transition:transform .3s cubic-bezier(.4,-.4,.4,1.4);pointer-events:none;z-index:2}
+.bot::before{content:"";position:absolute;left:2px;right:2px;top:4px;height:22px;border-radius:8px;background:linear-gradient(#e9e3ff,#b9a9f5);box-shadow:0 3px 0 #0006}
+.bot::after{content:"";position:absolute;left:8px;top:11px;width:4px;height:6px;border-radius:2px;background:var(--ink);box-shadow:10px 0 0 var(--ink)}
+.bot i{position:absolute;left:13px;top:-2px;width:4px;height:7px;background:var(--chr);border-radius:2px}
+/* star grid */
+.grid{display:flex;flex-direction:column;gap:4px}
+.grow{display:flex;gap:4px;align-items:center}
+.grow .rl{width:54px;flex:none;color:#cfc4ff;font:700 13px "JetBrains Mono",monospace}
+.grow.now .rl{color:var(--cab)}
+.cell{width:32px;height:32px;border-radius:7px;background:#ffffff14;color:var(--cab);font:700 17px/32px "JetBrains Mono",monospace;text-align:center}
+.cell.on{background:#ffffff2e;animation:pin .25s}
+@keyframes pin{from{transform:scale(1.6);opacity:0}}
+/* belt */
+.belt{display:flex;align-items:center;justify-content:center;gap:10px}
+.item{min-width:120px;text-align:center;background:#fff;color:var(--ink);font:700 20px "JetBrains Mono",monospace;padding:10px 14px;border-radius:12px;border:3px solid var(--ink);box-shadow:0 5px 0 #0006}
+.item.go{animation:pin .3s}
+.lamp{font:17px Jua,sans-serif;color:#fff;background:#ffffff1c;border-radius:10px;padding:6px 12px;text-align:center}
+.lamp.stop{background:var(--no)}
+.lamp.end{background:var(--yes)}
+.bins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bin{background:#ffffff14;border-radius:12px;padding:6px 8px;min-height:74px}
+.bin h4{margin:0 0 4px;font:15px Jua,sans-serif;color:#fff}
+.bin.p h4{color:#7dffcf}
+.bin.s h4{color:#ffb38a}
+.bin div{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font:700 13px "JetBrains Mono",monospace;background:#fff;color:var(--ink);border-radius:6px;padding:0 6px;animation:pin .25s}
+.bin.s .chip{background:#ffd8c2}
+/* gem robot */
+#m-gem{overflow:auto;gap:8px}
+#m-gem .qbar{font-size:19px}
+#m-gem .qbar b{color:var(--cab);font-weight:400}
+.gtrack{position:relative;height:150px;flex:none;border-radius:14px;background:linear-gradient(#0000 55%,#0006)}
+.gtile{position:absolute;bottom:34px;width:calc(100% / 17 - 5px);height:36px;transform:translateX(-50%);background:#6a58a0;border-radius:8px;border-bottom:6px solid #2c2147}
+.gtile .gn{position:absolute;top:calc(100% + 8px);left:0;right:0;text-align:center;font:700 clamp(11px,1.5vw,14px) "JetBrains Mono",monospace;color:#cfc4f2}
+.gtile.trap{background:#7a2b3a;border-bottom-color:#3d121b}
+.gtile.hit{background:var(--yes)}
+.gitem{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:clamp(17px,2.6vw,26px);line-height:1;pointer-events:none}
+.gitem.gem{animation:gbob 1.6s ease-in-out infinite}
+@keyframes gbob{50%{transform:translate(-50%,-5px)}}
+.gitem.got{animation:none;opacity:0;transition:opacity .2s}
+.gitem.big{font-size:clamp(26px,4vw,40px)}
+.gpad{position:absolute;bottom:34px;width:calc(100% / 17 * 1.4);height:48px;transform:translateX(-50%);background:var(--cab);border-radius:10px 10px 4px 4px;border-bottom:6px solid #b8901a;color:var(--ink);font:13px Jua,sans-serif;text-align:center;padding-top:20px}
+.gvoid{position:absolute;bottom:16px;font:12px Jua,sans-serif;color:#ffffff66;transform:translateX(-50%);white-space:nowrap}
+.grobot{position:absolute;bottom:84px;left:0;transform:translateX(-50%);font-size:clamp(28px,4.2vw,40px);line-height:1;transition:left .4s ease-in-out;z-index:3;filter:drop-shadow(0 4px 0 #0006)}
+.grobot.tired{transform:translateX(-50%) rotate(90deg)}
+.gzz{position:absolute;font:18px Jua,sans-serif;color:#fff;z-index:4;pointer-events:none;transform:translateX(-50%)}
+.gvars{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:none}
+.gibox{display:flex;align-items:center;gap:6px;background:#fff;color:var(--ink);border:3px solid var(--int);border-radius:12px;padding:0 10px;font:18px Jua,sans-serif;cursor:pointer;min-height:38px}
+.gibox b{font:700 21px "JetBrains Mono",monospace;color:var(--int);min-width:2.2ch;text-align:center}
+.gbub{flex:1 1 200px;min-height:38px;display:flex;align-items:center;padding:3px 12px;border-radius:12px;background:#ffffff14;font:700 16px "JetBrains Mono",monospace;color:#fff}
+.gbub.t{background:#0fb38a33;color:#7fffd4}.gbub.f{background:#e5383b33;color:#ffb3b5}
+.gstat{font:19px Jua,sans-serif;color:#fff;white-space:nowrap}.gstat b{font:700 18px "JetBrains Mono",monospace;color:#4cc9f0}
+.gphases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex:none}
+.gph{font:14px Jua,sans-serif;padding:3px 2px;border-radius:8px;border:0;background:#ffffff12;color:#cfc4ff;cursor:pointer;white-space:nowrap}
+.gph.on{background:var(--cab);color:var(--ink)}
+.gcode{flex:none;background:var(--paper);color:var(--ink);border-radius:14px;border:4px solid var(--ink);padding:6px 14px;font:600 clamp(15px,2vw,20px)/1.45 "JetBrains Mono",monospace;overflow-x:auto}
+.gln{display:flex;align-items:center;white-space:pre;min-height:1.5em}
+.gkw{color:#7b2cbf;font-weight:700}.gcm{color:#8a8199;font-weight:500;font-size:.8em}.gfn{color:var(--dbl)}
+.gdial{display:inline-flex;flex-direction:column;align-items:center;margin:0 3px;vertical-align:middle}
+.gdial button{border:0;background:var(--ink);color:var(--cab);width:2.2em;height:1.05em;line-height:1;font-size:.7em;cursor:pointer;padding:0}
+.gdial button:first-child{border-radius:8px 8px 0 0}.gdial button:last-child{border-radius:0 0 8px 8px}
+.gdial b{display:block;min-width:2.2em;text-align:center;background:#fff;border-left:3px solid var(--ink);border-right:3px solid var(--ink);color:var(--int)}
+.gopb{font:700 1em "JetBrains Mono",monospace;margin:0 4px;padding:0 8px;border-radius:10px;border:3px solid var(--ink);background:#fff;color:var(--chr);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.glock{display:inline-block;margin:0 3px;padding:0 4px;border-radius:6px;background:#ece6d6;color:#4a4060}
+.gsus{font:inherit;border:2px dashed #b9b0c9;background:none;border-radius:8px;padding:0 4px;margin:0 2px;cursor:pointer;color:inherit}
+.gsus:hover{border-color:var(--chr)}
+.gsus.semi{color:var(--no);font-weight:700}
+.gfixed{color:var(--yes);font-size:.75em;margin-left:6px}
+.gctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:none}
+.gctl .btn{min-height:40px;font-size:17px}
+.gctl .go{background:var(--yes);color:#fff}
+.gctl .btn:disabled{opacity:.45;cursor:default}
+.glines{margin-left:auto;font:15px Jua,sans-serif;color:#d8cff5}
+.gtrace{font:600 14px "JetBrains Mono",monospace;background:#efe8d8;border-radius:10px;padding:6px 10px;margin:6px 0;white-space:pre-wrap}
+.ghint{background:#fff3c4;border-left:5px solid var(--cab);padding:5px 10px;border-radius:8px;margin:6px 0;font-size:15px}
+/* overlays */
+.ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#1d163088;z-index:5;overflow:auto}
+.ovc{background:var(--paper);border:4px solid var(--ink);border-radius:22px;padding:20px 22px;max-width:470px;box-shadow:0 8px 0 var(--ink)}
+.ovc h2{font:400 30px/1.1 Jua,sans-serif;margin:0 0 8px}
+.ovc p{margin:0 0 14px}
+.note{position:absolute;z-index:4;left:10px;right:10px;bottom:10px;max-height:64%;overflow:auto;background:var(--paper);border:4px solid var(--c,var(--ink));border-radius:18px;padding:12px 14px;box-shadow:0 6px 0 #0006}
+.note h3{font:400 23px/1.15 Jua,sans-serif;margin:0 0 4px;color:var(--c,var(--ink))}
+.note p{margin:0 0 6px;font-size:15px}
+.note .v{font:700 15px "JetBrains Mono",monospace;background:#0000000d;padding:1px 6px;border-radius:6px;white-space:pre}
+.nrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.nrow .hint{font-size:13px;color:var(--mut)}
+.nbtns{display:flex;gap:8px;margin-left:auto}
+pre{margin:0;overflow-x:auto;background:var(--ink);color:#f4f0ff;border-radius:12px;padding:9px 12px;font:500 14px/1.6 "JetBrains Mono",monospace}
+pre .cm{color:#9d8fc4}
+.det{position:absolute;z-index:7;inset:10px;overflow:auto;background:var(--paper);border:4px solid var(--c);border-radius:18px;padding:14px 18px;box-shadow:0 6px 0 #0006}
+.det .dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.det h2{font:400 clamp(24px,3.4vw,32px)/1.1 Jua,sans-serif;margin:0;color:var(--c)}
+.det h3{font:400 20px/1.2 Jua,sans-serif;margin:14px 0 4px}
+.det p{margin:6px 0 8px}
+.det ul{margin:0;padding-left:20px}
+.det .x{font-size:17px;padding:4px 14px;min-height:40px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #1d163022;vertical-align:top}
+th{width:9em;font:700 14px "JetBrains Mono",monospace}
+.pop{position:absolute;font:26px Jua,sans-serif;color:#fff;text-shadow:0 3px 0 #0007;pointer-events:none;animation:rise .8s forwards;white-space:nowrap;z-index:6}
+@keyframes rise{to{transform:translate(-50%,-60px);opacity:0}}
+/* side */
+.side{display:grid;gap:16px}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:16px 18px;box-shadow:0 5px 0 var(--ink)}
+.card h2{font:400 24px/1.15 Jua,sans-serif;margin:0 0 8px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cards button{min-height:46px;text-align:left;padding:8px 12px;border-radius:12px;border:2px solid var(--ink);background:#fff;font:17px Jua,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.cards button:hover{background:#fff3c4}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+#log li{display:flex;gap:8px;align-items:baseline}
+#log .r{font:13px Jua,sans-serif;padding:0 7px;border-radius:7px;color:#fff;white-space:nowrap}
+#log code{font:700 13px "JetBrains Mono",monospace;white-space:pre}
+.help{font-size:14px;color:var(--mut);margin:10px 0 0}
+@media(max-width:600px){.stage{height:clamp(680px,90vh,800px)}.split{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.codep{max-height:150px}.ch{grid-template-columns:repeat(2,minmax(0,1fr))}.qbar{font-size:18px}.logo{width:48px}}
+/* 영상 강의 플레이어 */
+.det .vbtn{margin-left:auto;font-size:17px;padding:4px 14px;min-height:40px;background:var(--chr);color:#fff}
+.vid{position:absolute;z-index:9;inset:8px;display:flex;flex-direction:column;gap:6px;background:#120d1f;border:4px solid var(--ink);border-radius:18px;padding:8px 10px;color:#fff}
+.vtop{display:flex;align-items:center;gap:10px;flex:none}
+.vtop b{font:400 22px Jua,sans-serif;color:var(--cab)}
+.vtop .x{margin-left:auto;font-size:16px;padding:2px 12px;min-height:36px}
+.vscr{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 80% 10%,#3b2b5c,#1d1630 70%);cursor:pointer}
+.vch{position:absolute;left:12px;top:8px;font:15px Jua,sans-serif;color:#cfc4f2;background:#ffffff14;padding:1px 10px;border-radius:999px}
+.vboard{position:absolute;inset:40px 14px 92px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.vcode{margin:0;background:#00000066;border:2px solid #ffffff22;border-radius:12px;padding:14px 16px;font:600 clamp(15px,2.1vw,21px)/1.9 "JetBrains Mono",monospace;color:#e9e3ff;white-space:pre;overflow:hidden}
+.vcode.num{padding-top:26px;line-height:2.5}
+.vcode [data-p]{position:relative;border-radius:6px;padding:1px 3px;transition:background .3s,color .3s,box-shadow .3s}
+.vcode.num [data-p]::after{content:attr(data-l);position:absolute;left:0;top:-1.45em;font:13px/1 Jua,sans-serif;white-space:nowrap;padding:2px 6px;border-radius:6px;background:#ffffff22;color:#fff}
+.vcode [data-p=init].on{background:var(--int);color:#fff}.vcode.num [data-p=init]::after{background:var(--int)}
+.vcode [data-p=cond].on{background:var(--cab);color:var(--ink)}.vcode.num [data-p=cond]::after{background:#b58f00}
+.vcode [data-p=body].on{background:var(--yes);color:#fff}.vcode.num [data-p=body]::after{background:var(--yes)}
+.vcode [data-p=inc].on{background:var(--chr);color:#fff}.vcode.num [data-p=inc]::after{background:var(--chr)}
+.vcode [data-p=hot].on{background:var(--dbl);color:#fff}.vcode.num [data-p=hot]::after{background:var(--dbl)}
+.vcode [data-p=bad].on{background:var(--no);color:#fff}.vcode.num [data-p=bad]::after{background:var(--no)}
+.vcode [data-p].on{box-shadow:0 0 0 3px #ffffff55}
+.vvars{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.vtrack{display:flex;gap:3px;margin-top:14px}
+.vtrack span{flex:1;min-width:0;height:52px;border-radius:7px;background:#ffffff14;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:3px;font:700 12px "JetBrains Mono",monospace;color:#cfc4f2}
+.vtrack span i{font-style:normal;font-size:18px;line-height:1.2}
+.vtrack span.lit{background:var(--yes);color:#fff}
+.vtrack span.at{box-shadow:0 0 0 3px var(--cab)}
+.vcode [data-p].skip{text-decoration:line-through;opacity:.45}
+.vflow{display:block;width:100%;margin-top:10px}
+.vflow rect{fill:#ffffff14;stroke:#ffffff55;stroke-width:2;transition:fill .3s}
+.vflow text{fill:#fff;font:15px Jua,sans-serif;text-anchor:middle}
+.vflow path{fill:none;stroke:#cfc4f2;stroke-width:2.5}
+.vflow .on rect{stroke:#fff;stroke-width:3}
+.vflow .on.init rect{fill:var(--int)}.vflow .on.cond rect{fill:#b58f00}.vflow .on.body rect{fill:var(--yes)}.vflow .on.inc rect{fill:var(--chr)}
+.vflow .loop.on path{stroke:var(--cab);stroke-width:4}
+.vpan{display:flex;flex-direction:column;gap:10px}
+.vi{align-self:flex-start;background:#fff;color:var(--ink);font:700 24px "JetBrains Mono",monospace;border:4px solid var(--int);border-radius:12px;padding:4px 16px;transition:transform .25s}
+.vi.bump{transform:scale(1.15)}
+.vinote{font:16px Jua,sans-serif;color:var(--cab)}
+.vcond{font:700 18px "JetBrains Mono",monospace;padding:6px 12px;border-radius:10px;background:#0fb38a44;color:#9fffe0}
+.vcond.no{background:#e5383b55;color:#ffc2c4}
+.vout{background:#000a;color:#b8f2d8;font:700 17px/1.4 "JetBrains Mono",monospace;padding:8px 12px;border-radius:10px;white-space:pre;min-height:44px}
+.vout::before{content:"출력";display:block;font:13px Jua,sans-serif;color:#8f83b5}
+.vtitle{position:absolute;inset:40px 20px 92px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.vtitle h2{margin:0;font:400 clamp(34px,6vw,58px)/1.1 Jua,sans-serif;color:var(--cab)}
+.vtitle p{margin:0;font:600 clamp(15px,2.2vw,21px)/1.4 "JetBrains Mono","Noto Sans KR",monospace;color:#fff;background:#ffffff12;padding:4px 14px;border-radius:10px}
+.vprof{position:absolute;left:12px;bottom:12px;font-size:44px;line-height:1}
+.vprof.talk{animation:talk .35s infinite alternate}
+@keyframes talk{to{transform:translateY(-4px) rotate(-3deg)}}
+.vsub{position:absolute;left:70px;right:12px;bottom:12px;min-height:58px;display:flex;align-items:center;background:#000c;border-radius:12px;padding:6px 14px;font:700 clamp(15px,2vw,19px)/1.45 "Noto Sans KR",sans-serif}
+.vbig{position:absolute;inset:0;display:grid;place-items:center;background:#0008;font:400 30px Jua,sans-serif;color:#fff;text-align:center}
+.vbig span{display:block;font-size:84px;line-height:1}
+.vprog{flex:none;position:relative;height:12px;border-radius:6px;background:#ffffff22;cursor:pointer}
+.vprog i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--chr)}
+.vprog u{position:absolute;top:-3px;width:3px;height:18px;background:#fff;border-radius:2px}
+.vctl{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vctl button{font:17px Jua,sans-serif;min-height:38px;padding:2px 12px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.vctl .vpp{background:var(--cab);color:var(--ink);border-color:var(--cab);min-width:64px}
+.vctl .tm{font:700 14px "JetBrains Mono",monospace;color:#cfc4f2}
+.vctl .vnote{font-size:13px;color:#cfc4f2;margin-left:auto}
+.vchap{flex:none;display:flex;gap:6px;flex-wrap:wrap}
+.vchap button{font:14px Jua,sans-serif;padding:2px 10px;min-height:30px;border-radius:999px;border:2px solid #ffffff44;background:#ffffff10;color:#fff;cursor:pointer}
+.vchap button.on{background:var(--cab);color:var(--ink);border-color:var(--cab)}
+.cards button.hasv::before{content:"🎬 "}
+@media(max-width:600px){.vboard{grid-template-columns:minmax(0,1fr);overflow:auto}.vprof{display:none}.vsub{left:12px}}
+@media(prefers-reduced-motion:reduce){.stage.shake,.cell.on,.chip,.item.go,.pop,.vprof.talk{animation:none}.bot{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAB3CAYAAADLqUhqAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAEU9SURBVHhe7V0HeBZV1p4UsK66xVW36O7v2lZ6C+khhCKCgmBDBWzYwN7FtYG0QPqXXiCNHiACAUIv0juhJbRQQgqE9K++//PeM5NEikuyAfWB4zOSfJmZb+bec8895T3naA6HY7LD4dh47bg6D83hcOTgGl21RAbYeO6H1+jqoWsMcJXTNQa4yukaA1zldI0BrnK6xgBXOV1jgKucrjHAVU6/HQZwOOQADzvsdv5uARx29ZHDbofDUQPAdu6V+jVCZdYazFqyH4dOlNb+zWyrxrTlh7DzuPEZya4f+v3ULezqP6uN/3fAph6F3+tQh91hgd1hhcPBa3hO/W/+ddJvhgE491aOKGxw2M2wORywOBywctCtnPhK40xY+VuNFdVmO8xWoKyqBnknypG6bD/83p2Lv/VMwra8Ev2+VtgdNvT/bD7+/mgUJiRvwsa9p1FUXo1qix1VFjtKzVZU1djqTaYNsFfDYdcn3eaAw2aG3c5D50mrAw7LhZjx10W/GQbgUNocnFrFBYDdAk671V7N0UaVxYqkhTno+0kGWr00A/8enI6WL09Dq1dmosXgdPzziUnQOkdBuzcIfT5diQorGcYGB6UIgIR5h6C1DILWIgy3PZaK+welo81L6Wj74lS0HDIVrZ6fCp/X52JEzDrknjrLbwZsdlTDrBiglqxkUEoJPhb/9+uWAb8dBlBi1YzTVcD81fuUFLDbqgG7A2XVNrw8di20jiZoLSdAaxsOrTOPEGgdwqC1j4DWIRQ3+0djyMj5yCuoUpNv5ZZhk0myWG0YP3MT7nl6ErT2wdDax0FrEwmtA+9hgtZhArQ2gdDaBeG+56Zh6+EKxYwW9VzA+t3HsWX/KZ1VK1HjsMOqZMY1BmhS+jBmDe4ZEIPDp2rUyidNXpQjE905En5vzEDcrF3IXH8cGavzkJK1D8kLDyFz/RHknjij38UBq80Cs80CmG0w8z76RBaXVePH7ccwNTsXkxbux9SVecjacBDTV+zBq4HLcYN/LLRWE9FvxAJY7WaZYIcNL45ZhFaDE1BYQYlig50MZuNecI0B/gtRpHMiuRJlPDkVFipZ5yh0E6dtQnNPE27rYcL2Q4bCZsObgUugtZqAe5+ehvxCrkzSxQZevs+KatiozNkcqLJzM9HPv+i2LX8fND4bWruJuOfpKcgvKlKfWRzVePzLxdAeDsQTn2fgSHG1fg2/x0YhpfiA/EDWcFz02a48/eIMQIXJarXAYauGw+JQypMwhKGFA2tzTmDwyCw4ecZDaxWGHu9OQ4WZMyVD+droNWrvfuDpqSg8I5Oi7k3RnFOI8VM34Kmv58PrtRno/eE8pCw9JDq63Qro37ftyGm8OjILHkOnotcHc/F59I+Y/2MuSioN5VKe5Y0JK6G1jMA/n0xF/ilhQt4hdEoOtDbcasLR9sUUTMnOQVmNSANe6+Bht8Bu58ZwjQFqSa1z7sMWLpG6gckvOIOYzJ14/PNFuLVHArR246G1DcF9z6Rjw55i/WIOsBWxP+yF1n4CNPcoPPrePATN3Iuv4rfg0Xdn45aAGGgtxkN7aDy0FpGiI7Qei3nrcpWcIRVWW9Dq2TRo9wZC6xQG7eFQaA+GQXMPx8MvT8GwsOUIzDiA4UHLcUvPaGhtJqLHJ/NgVktbuPhsVSUGjloArf14aK3D4eoRjnavzMJnCZuwMfcUasyUMjrp24JhPv6S9MszgNp/HYBdVsq6fSfw2tjVuKtPMrROnLCJ0NqH40b/WDw/ahF2HDNEf501UFLhQK8v5kLrEAStNc8PEsWtRRA0rwh0GDoHwyasxvjkzfhuylo8910WImZvByxiqXOChnyxGJ8mrMP49O34PHI9en+yALf1ioPWOhBaCyqC4dBajYLWNhh/fiwNy3cfq7fNCCPVWCwYm74Z/3hyGrQOkdBaB0NrHYbmXeLQ871ZmJm9y3jqWrrqGcBYQfxh0vxd+HOPKGitQqG1HYebukfBfeg0fBu3Dpv2nKi9pLqqGvuOFCC/jOJZ3QAFlWX4JmkNPIbMQJuBM9Dz3Xn4OmETVu0uQEm5sScbX0jfQDXsVivsdjsqq6vPmwirzYq9R85i8twDePLL5WjN+w5KwTPfLcTqPYXKIiGZLTbsPVaME6eNrQI4eqocyZnb8fjHGbjj8QRlgWgtTXDuHIyXx2ah0sIt7pedeIOuKAOofddmU5LeTvFnt8NGMQoL1u0uxJ+6xUBrG49m/vF4beJqrNmaX2tmyfU2xP6wG92Gz8ef+03Bw4OmIC4rT+2vhvbGu9XUu8YgfqKGXY27DL5V7c3G71YlVOwOfibWRX3ipxZ6efTfuP1sOViKnh/NwF/6xKH1C7PwQfgGHCowlFChnOOlCJ6yGf/qPwVaZ5qT4/HN5O3yRzq31LeJfkAmNMbmSvHHFWUAtcqU0sX90CzeMn31vz1xKbR2Y3CdZyzGpW/Qr+C00WYHDp86i76fz4fmFg2tRSi0VuOgdQpB62eSkHOwRClWIojPFbKXh6otVrz67RI4d4qH1i4MWtuJ0FqH4F9PT8KsNXv0s8hI8lQb9xbinv5x0DpE4B/94nG6lJ/Tk8ktUGdgOxnABrudzqQrwwNXlAHEOe7AycIzKFUaMl9RXKyPfrEYWpvxuKNPIo6UyKAZYnblzmO4f/A0aK1Man//vxfSMSF9I1ZtO4qtuUUoOVOifPBWLh/aWleAqmos2HWwCD/uLsLk7Fz0+TgLmlcktHbBuKGrCaOnG0xMkmd6ZuR8aG1C8btHkrH/KH0SFsBqVu9/6HQNzDWUB2Y1RjRPr8SbXFEGMATuV6YfMXTsMtRYDTMJeImmXKtINO8SiYlTNqlPCyvMCJ+xA3c9OglaqxC4eIXj9eBlOEJ3YC1x7dfAYqdP/4oJAGXPy5cJI1scdiRl7cDfe6dAaxmtvJAvjs3GjiMF6pxN+4rR4ulkaO1DcUe/VBScZixC3n3Gsr3o9W4KTpdTj6BE0INb537pZaArygA0+Wi++w7PUtr1sm3UpOUv89ccRjOuILcw3NQtBp5vzsDDQ6ZBc49VZtcfekcjdsG+2vPVirc7YLXaYbHb1ASYHXTNXhkOoPLI71M6jG5NkLbmlcJnWCa0NuPUtnBH/8no8uZ03N03BZq3SLChY5bJSocVlRYLOvI9OwZh3QEql1STqB8ZUvDy0mVjAK4QKm1K7+Mq1bXsNTtO4uYA+tnDYJqzU9iCAwkbPjQth+ZmgtYxCtrDJmgPR0FrFw73V9OxcvfJupurkJvxL1eMHBISrjvtspKNgSQqtFTg+Bx8Y0omB05V1OD18Stxo088tIejoT08Flq7EGXOdnolFYdPUlEkA9iRd7wCdzyaCq1DND6OWKVu7bBZxUJRkqCWt3QHUtO+4OVjAIdFtHybFVallct+//TXP0BzC4fWyYSZq/aLbUBPIMphsZkRNzcX3d+ZhfYvT0K39zMQPnu3LhoNzd4YgIsNhDFIl/s49/t0q4LeRd2RPX/zcQwatRjtX56ODkOn4cOwJThWLPEIKnoMGpVU1OChZycrBvlbn0RsO1imFF9RBnUfMi0DFXquxw1NRJeNAZRVpUw+avwizkanboCTVyi0TuF4eNAMFJ8Wa0C05frkQLWtXuhXfaQgGDoj/DoPJQgUP/B9Dc+fHWYLtf26V5FJ5Mnl6t0/jPkRWsdgaO2i4ffOAhRUid/Cbq9RRqI6HAYIpv59/ne6bAxAbrWq1SDKzLj0nXDxioHWKQHNvAMxZRldsUJl5mqs33EY2/cJSENJBWPybYz5M6RiMMm5K/FXdKhtwK7YnSzhsHLSKA3qGPlIcTlWbz6I3AKudKFDhWfRYnAatHbc/kbhkc8X4NQZWTRWWgTqjmQC/auakC4jA8iEVVmt+DBiPZw9IqC5hULrHIYxSStrz1uyIx8+b8zCzd2icGPXKDz31SKcOsu91NCyf+skdj4nL3z2DtzxWBxu9InCvf2TMXr6Fn17BFbuzsc/+sRD60QsQjB8X5+D3Yck5iEOK4sIjSYekiZjAKWg1HKn/FBSVonnvl4EzS1YOUB+1yUcgdO21l6zescR3PnoZGhtYxRo41/9kzAycR1OnKEItOJYqQXx83IwMXkzApM3YVzaRgSmbUVg6hYEpm3C+PSNGJ++BeNTt2F86naMT9uKcWlbMC51m/ybtln9PDaFv/Nv2+T3tE0YO3Ujxqavx1iek7YdY1O3YmzaVoxN3177O68Zm74V49K3y3npvGYDxk7dhHGp/J6t9Y4tGJ+yC+NTtiEwdSsCJ29HUPpOrN/PPb9awcVmLj6Mrm9mQPMIVVq/5haD75I21mIR1uUU4+GBs8Vj2G4iWj6dimU7xTIg9MxmM4toaUJqEgaQqJYdDpuhhTtQVmPGgK8zBaXTIQx3943DzGUHa68pOGNDqyHTobmFKJ2gz8eZOFjAPZFEbIAdH5vWiQbdWhA96mhLrxs16hDxvjFI0yYMWptw8ci1YQAmGFqbIAkK8d92/FuwXMt7tWWgJlx+bm3SP+M99etah+p/4zUTRIPnfduEiJhuGyW/tw1SwSE5+D38ncEo7ufB0FoF4cHn0nC0kPqALF2bzYKxaRvQ3DdK+Qqae4Qjc+UR/b0d2HuiHD0+nQetE58/Anf3S8DGHDGXa6gT1IefNQE1EQPoWyA52SHeu6+TN0hEztOEh56cho37hZONgfgiaRO01jHQ3MbC/+2ZKCqlaUSYlrxgVaUNvm/MhNYpGs7+SWjmFwlXvyi4dImAi38knHxi4eKXBM03HppfJJz8o+DUJQ5O/gnQ/GPg5BenDo3n+kfAxY/nR8LFLwzN/aLR3CcOrn5xcO4SCc0vVP3r4hsHV59YOHcxQfMPhbN/JFy8Y+HsGwlnv1g4+cara5r5mODsGwNnXl/vkGeIgpNftDpf84qFa5coLNh8XB8obm0yPmNTdkFzHw+tYwTavTQPJRVV+kDaUFxlxqDRS0VStAuB50vTUVopOIKmdg81CQNIkEe3+2HFwYLTuG8AsXURuLl7NLK3cgDE103KOV6CP/alLyAc/3h0MrYfovKnSxAVcHGgrLIGnsMyoHWOgEtXE5p5h6G5VwKc/WKgdYmC5hsBzTsSLj4xcOoaDc3fBBefKGg+0dB8w6B5meDiEYNmXnFo7h0LV/7NzwQtgNdGQvOKhsbPyADdOHGRaO4TDSfe14dHpDo40a6ccJ7rZZLDm9/NfyN/eviY5J4+UXD2jYOTRyya+8ciYzXNXb4WffwCXbfabej95SLBK3aMQND0TbI4lCvbhpKqGvi8MU9MZvc4JP5wQN3iXJTU/0pNwgDU0B0We61CM3/DIbh2pMIXjh7vztB1gjoGeHXscvXSWudgTJyyTX1GE08xgLqFHWVVZniQAdzC4OIXA6cuEdC6hEAL4MqNxW09k3BrQCSu9wuHc5doaH6xaOYXgT/2jMWfeqfhloBo/K57lFrxTgFcxSZovnHQOkbCyTsSfwiIxO3dYuDiHQOtA5kiHi4+Ybi5VwT+1DcBv+sRgxu7xcGlayy0rkm4ISAet3WPwa3dYnFzj0m4qXsCbuoW/5Pj9wGJ+H23RNzULUGkiG8kmvknYrbyd3BXozpXA6suBbYdKcGfHmUwKQT/HJCEw8XcAiUOQIqYm6Pen1vYy6OzZbCbVgA0DQMQXWu32pVXjJSxMl8NNBnA841UwXrolLQkFzdRNLcJhvvrM3FWh005UK0QQeLks6Os0gKPYXOgdQyHs3cCnPwS4cqJdguC20vTsTGvAou3FOCBQdMUGNTJNwmaVyg6vD4Ls9cewebcM0heuh+3+EdA80qE5h2ltqOe781B4sK9yDlxBvtPliJ18UE8/vFcaB4T1WDf/2QaYrNPYHPuCcxbfxIPPJkCrdVYfJm4Dfvyq7En7yR2HinEzkPF2HWopPbYffg0th3Ix+a8IkTOz0Nzv2BolED+MZi9VqKDKsJHCJwCP8lMfpW4QXSUDtEY9O1yVNrq9IVRqWsFldwqFP2/+0G/B81KI4JI0/BcH0rDqEkYQE2gkl7y4LsPnsIfHolSA9DcJxxDA1cie3sRRiauxu3dw6B5RMHJNxJzVx8+90a1VFZphsfwOQqi5eRL0UwpQAYIRo/h89Q51dV2dHh1mnIfO/nGihhuHYGQTIkZHMgvwHXdEqG5x8DJJwifxK2ETffI7DtZiD0nDL3Ege/SNsPZO1opg2+FrJZnKK3GQy9NgdY6CN+nb8eJwkocLyzFsaJyHC2swNGiSnUc4VFYgQrFzMD6PYXQusQoiFrzgBjMXX1I/xb9/4xhKGnoQNHZGrR7aSq0jty2gtD/Pwuw8McTiJyzF3cNiFVjReb4Pm2HupqYQjvzDez0oNL9ba41uRtDTcQABknKFE2e14JWiWbtEwfNfSJc/LivmqC5B6qQ6LthG9RupsAPF6D6DMB9WO3b3Ps7x6DXuwvknAob3IfOlBwAPzLWBGgtQ/B1srxSzoFSNO8RC61dIJ78dhGssMBqr8Hw4JW4wTcczb1i8PK4xaiolujiK9+vUnpJ3y/mq9+LiqvR4sUp0DxMSo9o7k2FlPs7lTwqmbFykPncIzEuVULAa3ecgBOfx9ME167RyFwt1o9uIKlVy+1SALDAgo1HcGsAPaSh0Nwi4Uo9hoExMmSnONz3dAqOnKKSKIAag+gZVHgKPbmlMdQkDLA9twg/bNgDs+RuKSouteDpz2bJHtYxWsy1tuFw8jDh9XHLUGURd+nFHBvnMYBfJDRi8t3i8MwIkQBmqwNe78xUQAzvNzOwck8Rlu04gmOnxKO4K7cEzX0TcFPXSKzZKpCy6Fm7RP/wTITmGQetbSCClR7iwM7cErh0icHjI5aocwtPV6HFYDJAoJpM9S6eodDcycgmpaCqw03MyJGT1qvr1mw/Ds0vREkk14CYcxiAujxd5DbYbVW1+IXkhXn4c89YWTQU+x3F1L13QBwWbjqqbwviIl65vxBZ6/fBaquWzeIiY3gp1CQMsGJzAZq5jcYL3y1GUXldjL/KbEPsvJ3o9+VieA6bjYFfZykXsELBMCCqEEH/XQIo8a9MqzilNY9K40DLdYPHLYbWYgJ6vf8DTpypwcnTVSirEpG480ARXDxj8M+BqbBUV6or+nxCGzsCzXwm4LouZM5wdH97MWpsZlisZtw7cCr6fSwSpqCkEg8NnqGygl6ZsApTlh5F2rI8TF9zGHNWH8Xc1UfVv3NWHcWsFYeRpyeebNhzSiwOjyg07xqDuWvqMYDaAhgnYRibuQlGLAHYsu8UPgxdBd+3MxHw/hx8FrcG+44a7nHBHURlHsDvO4dhWKAwqTjgGs8BDWaAWiizbGGKDh4/C2e/RGgtxuHb1M36eRLuJHHPIoKmjugv4Aqg5XDhhy+rMKyAcCVinWlfe8Tixi4RWHWgLjQ8ZdUhpeA16xKDOx+LxR+6RCNwGp/BgZ2HzkDzDscDL6SrcznMAe9PV/st7XMX/2honiEqX6DSbIbNbkX7V2fg8Y8y1fknT1fgoRenQ/t3CJIX1zmxzpRbUVphRmlFTe1xttKMkyWVOHqqDFOWH4bWJR6aZzSaB8Ribn0JoOsA/EcBmFR+ovUn+YUEjZotRjCJ+7wM9ub9hfgdn/nhcRg5fYv6K5/ZyG9sDDWCARji5UPXuX6PFpTieuLl20XAbfgcVFaLmWPnHnfewynkpdKECd4Q38H5dLbcDK9h08UtSpuaW0DrYLwydolKEq2p4ZUWVNhq0O2D+YLHp43eIhzfJFJhcmD74SI084rHnY9PxuGTsjrfGr9YeemcfEOVY0jrEIOho5aodymqrMTtvRPR75PF6txTp8vRYjC3mCBEZ+5Sn23cXYx/PDMZ//d0Mv71TMpPjvueSsV9A9Px1wEpcCEWQG0B8edtAbUDV48EGHfuWJjhID5QfezAd8lroLXnOE/AxBmiFIJWw0Wk6KVQwxlAhTxF+aB/mrT7YAmu6x4FzS0eLQYlo/gM7Vmx+0vMdkyatwMfhazHZ7FrsWX/CQXeEJwAFcYLa7Bl5WZ4D5uplCKNzp/OExHw/nwUl8l3vjEmCyMmrVM/7z96Fm1fTobmSYVvIr5LFtTtzrxSXM8V4xGMwFm71WebDhbizgGp0Npy347Fnx9NxPrd+epv8Vk71d77xBdL1e+nSsrw0KA0lTUcO5fgFSB7c5EyC1WiKN3GPzkmiou4UzCaUTH0iYBr1zhk1t8CLsIAXOklZ0sRMXU73g5ei9HJG7DzqLjGjTF6N4KAmXDlav5uskhaLrCLbaOXQo1nAFj0MCUwdUkenHzCobnFwu/tDFRUCQagrMaKp0ZlKii0dn8g7u6bho25TN2ywVZTA6uFsYMLbwHllWZ4vcUtIBKaewT6fTEP1brW/GXMGrWPO/tEI2SO2NinS6vh+8o0aA+Pwnep9KpB2eo3dY9TfoJ7+qdhk/puYHNeAYYHrsGwccvw4wHxw+8+XIYHn05RcYUnv6YEsKO4uBItGa9oPRExC8SZc/RoGd4O3ojhEavwbsTqnxzDTT/ifdMKDPg2C86+CdA8wnAdt4BLYgAzzlaZMeTbFdAeJIONwwNPp2L9LiqvFAEOfJuyGZpHolISnx+5VB+7K8wAalvXsfNGyYQXv89WL0tz650JYkOTImftVFo2TaQ7e0dj3QGmT0tOHre8agUcu7AE4Bbg+eZsgYe5h2NU6nbsPVKCx77IVNk+mnccNE/a9+F4a+wS7D9ZieHBq6H9azy+TxXv4rb8Y7i5W6hsDR4heOCpSZixmD4C2aKErMhYkYfWz6foFkswnvqWThczik9XodUg6gDj8VnkjzoQtP61F6Yf9xSgGR1P7iY07xp3aQygFGMrzloc6DtCPKCMkvZ4fyaqqoUBFm8+IlLOPQp/fSIJh4uIKdB1ikZSgxlAJABXruxXeflnFM6dD9zMOxSzl4tzhyCPti9nKCeMcmQkyqSoGyhvnySGXGgsSGcrzPB6cw40tyjli7/nyQTc3puuXJOy+Z39Q+DSJVl8751CcXv/JNzeb7IanH8PSsfAT+fC/+1MuPhPEh8Bff5u8XD2iUXrl1MV0740ejk6DJ0OZ3/620PgpIJLUbiz/wwM+CQLfd6di1t6Jylfxu96xcLvwwz0+3wl+n+yGH0+n4c+X8z/yfHY5/Pw2Igf4DlsFpr7xCjGa3aJDKCgM7qNv+HAadzJDCn3cLh6xWDxepFSJaXleHBImpJ+9E1EzpXQumzJP7ndJVODGUDZsbUKoANfxm8UL5ZbODyGpqFKVwC37C1Bsx5ceZG4vVcc9h+tX3/nv9PZihp4MHbuFgEnDiY9Yl6RcOpCj6BxRKt/lY5AO92bkb8Y8Qi6yyA5+cXAuQsjdxHKklAOls70KJIhOPHh0HxNcPYzwcWP9+PezcGPEFufn/GetZ/9zEGHFIEvdADRmeMdDddul6YECvyvziR85rMsaJ0Zlg7HZ8QM6BnTo1I3S6jYzYT2r8zA2bJqdTeDCRrKCI1iANbUIbFUyt+Y7dI5Gk6ekUjL3muchKQf9kELYHUOE3p/mo2aek6iS6Gz5TXwemu2miRnv2g1oK6+l3a41DvkMz3owwBNQAicuphU6FeFiX2j0NwnScK+DDX7Rv3kHhe774UOMpvWlUwaLdFAMkBA7CUxgPzNwEgCET/sEWbqEKUXoxCzML+4Cv/3fLIwcecwxDDJVVGdVG4INZwBdLuV9KlplcC82oWiy3vzYVYiTP42Im4rNHdqxuH4LKqBX6GUQAu8hpEBguGiVi5XFz1xjTw86JufpLYI2v7NfGLg4kNXbqhIEN9kaO70C4Sef+2lHqxB5CFSwNk7Ec5e0WjeNfqStgD5hFlB4u1bu/8kmlGx7hSFdq/ORlmllLUhhczeLTpCpyi0eCkNp88K0wiA9Px7/xw1mAGM4md7j5fg748nKSXthoAIZG3Qkzx00/DF8SsUY1B0x8wWE6whJErgLLU3O/uE4/bHkvDQC9PxwHNT8cBz0/SDP/+3Yxrufz4N9w+ahJbPzUDLgan465NJcPJJRDOvJGjc/7uYcOsjcWgzeBIeeC79Ave4tOPhgTPQ+rlk/PPpFDgTmOIbBteAKGTWDwb9HAPQt69bVnknz+Dv/ZKUfnPnE0koKatzDNFE7vT6DEE8dY5AdIaMr/hUzr/3z1HDGUDeAuFzN4tPvWMU/D6crRwWdMwY3r9+I+arwMz1AbFYpDNHQx5NKYEMBxMk6RGGdyM3o6C4CscKK3CsqAz5RWeRX8Sf//uRz/MLz6CgoAwFJeWIW7QbLu5hcPGi2I9Umn/fj2ei8HQ5jheVn3f9BY/CChxXP1fiOI/CSpwsPI2CojJkbjyK3/dk4CoMzbrGXpIfQOlVynUiLt+S8hp4vjFL2fw394xGnq5DGXt8cMZOOHlNUPGC3h9kwapiK+qMupteAjWYAfgFjNc/N3KheOk6huLbdLG7zWr/sinXaOdXZihny+2PJ2LP4dPGpZdMZyqr4fmWxAI09zCMSq4Dk8qNGqZT1D9/0frDsqX4ximoGauLPPWN+P8bR7x3nTm781AJbnuEfoBwuAbEXZIOwDsouJe+vTK0/uyXPyh8oqt/HBasobOKHlR5jw25Z/CHXmJ93dNvCg4c08e4gdQoBqDzoft7uonnRqSv7pbUB3npjqO4vmsYtA7xChTJQou67XfJdC4DfJMoni9VYskY73NSwy5+sBIY8wuEcX5YfVh8CL5EB8UqKfb4fxgC1ifgEg6Glm2sEUiHmEoRk4NEn/2tjWEA9Te+mNznvch1AjJ1m4jh4Wv0M6kjmLHrSCnueCRNKYO39IjC5r30sVzozj9PjWQAKwaMWKA8bDTzvF+ZjhPFqmwj8kvNeOzD+XqNvlgM/GaBIFjozmzA053PAHrwQ/nHL+w8ulRasjkfTp5BcKL555uoIoLPfC0BoMaSzW7RC1k2jgFqPyFOQN8GpiwVRqU5+vs+MViymV5BB6rtdoyIWwtXzyAVcLq9bzz2HGbUsKEqYCMYwHDdhs3eCa3dOGi00T3D0O6lKXgtaAnavDZHgRg1giY6BWH6SjENiRlsiNA+jwESjOiXGbBX4VhxGSYtzcHkRQeQsliO5HOOlMW56vPUxfuRkr0XKQv3ImVxDt4LXwlXn1Blp7v4RMO5cwjcX0vH1EXbkVzvfhc65L4HkLZwD5IX5iJ+/h6s31OkGMCwjhrFAPrnRpyFP5eUWvDgM0my0DqH4Y5eJrw2Zike+yQLN9ByUQioWHT7YJ4ebb0CZiBFH18ir6Qa7ZjWTE3UjwiWcAExdIpQ8XsWe3jk02yUW1lS1Qym+knlzEuj8xggSfQMCZs6MG/DCTjTLGzDfAFi6mgzGwefhW5dJmDo/3YOhtaRFTqkgqiT/2QVsVOQb38ieRkZDNSvpXJL/SZCvG68BwtR1j868V2jVAh8WPBKGfr/YQtQmpXKNNa3OP2U6Myd0Dx1BxMXG5+FY0KfhnsQbvA0Ydoq8b4qTOb5t/5ZajADqBdQiZsWbDlQCDeaIxwsN0YD+S9hTSHwe2cGck8xq9esIn8EQUpy56XR+QwgEsDAxWdvOY7rAxKgeUUpTyFRQ4SIO3vHqlVNhK/Gw5fwb2IKRekj+pcYQ3oHnfwSRA/woycwDpoX/x4BjZE8v3jlFqaXkHA0dQ19BwSn8J5+hJkTrxeFD8Il/mEI4MYwQK0OwD8pa068giw98E3catxIhJGeVa3iI51C8OdeUTDNMfAXddK5IdRgBpAgEIHg4nw4U25BXOZ2DPxiLrxfzVBomqjMnTijSqaSiB8Q3akhfsr/xgBLtuTjhu4JCqPv7BsKJ+YCdI1SiSAaIeQKs0ckMRNCxEvn7BcCZ/9QaMwjUO5hA2uQqHB+4laOhTOh5j7BaO4XpYCinHiFAeySAGd//kzvJBknSk3GBxH/OwMYc2+AReQzDhyRTA4s2HEcL49ZBa/XZyDg/Qz8J34jdh00ClVaJC/DyE5uADWYAerSnvnNksP3UxKDpn7UjFVAWdb90tf/pTDAMVzPUK9XCJr5hcNJrVgGiwJlK+rIIBRD1EHi3/eLgytBIBT3VKzac3ugHc3UNUquEDh3iYNGZvAPg5O/QLqkWDT/5XnBShwr6aEygJqOATjvrDpCDD31AGWx/OS0C18nY1ofdHP+OT9HDWaAEwVl2JlbjBOldfnvDjMzV6XcmREirraYMeXHg/gi6UfkHDqlR/9+cqufpf/OAPm4vjtRNxECvvBKxL1Pp+O17xfg9bHL8MrYFXhz3GL0eC9DYfPp7mVCiJNnLP71VAreGbcIQ8ctwUvjV+CtwKV45J050Dx03CEliG8c7hs4Ha8GZqlzho5dgtfHLYbv8Llw9ZZtoCkZgB9JVpSYzJU1NTDN2oSgjF04XMjy9GbAWiN9EpQnpq7uQkW1BTlHzmL/4UJY1PZ86dRgBojOzMEdvU3496ApeD9sucK1k4hNIzyJ73e8rBLPfr0AWqsI/LNvNIrOVqoHbloJkI/ruyVA85Q0LEbI+v8no94d5LyFG4+gudr/mYtAUGkInh05u955QpnrchWsTEUeGXvoRJzBMv2vdY6exIUH4OoZLPdrQgaQjwXiLeB6B16fuATaQ6PxwDOpWLxV0ueYe0ldgdswnyoxKxdub0zFXb3i8fRX2ShXNZQvnRrMAAVnKtD2tZnQWkyE1jIUj31FXL1sBQJeBL6ZtAla2zHQ2kXijQnL9Sv5YJcuAi6FAW4gA3jTlid+PhS9Pp8Hq0INibeSNHt1nih13ibZCtoHY8CXhtevLng1Y0We2jKUUqgYwIQhY4gM4v0YaZPVFp25T/k+lILYhAxwIZq3/giadYuH1jIQ7YZmoljFA7hX8JmtiPrhgOQpMjvZMxyz1xI+3jBqMAOQpq3cj2ZE5XgmQXMbj+QsIwwMJYI6DmGdX5peJgTPNHpTX/rkkxrGAJywMPT6PAuWWgaQ88gAkjVUnwEW6t/Cu8mKmbGcDEAIusEAkRg8Rs/HU/a5nBeduVfhDFSiymVmAGIdb+/H0G84nN2DsHSLkUllw7Ez1fjXE5IpRYvgOQJbG0GNYAAHqq01cBtKsAZXXgj6fJBVq32eLivH3wZMEUWrQyji5xFLJxiChrDANQagvlWOv/Yn2JWmXwhSlkmGMJ87PHO3gFm8o9DcNwYrttSrotYAajADGJP4RdwGiUl3DsXdfSfh1FkRpeUV1bj7qXSJ3buZVKWNn155aXSNAYAdeaX4U58k9f5cTDNW5dX+7SX2LWC4vWMEOr42B2fKZXtoKDywEQygD+zaXHkwdxN+90gs1u2RYAQ9dZ1fny5gkM5ReHnMotorG2IGXN0MIOM0c02+SnjhYqKls2aHhNWp5zzyCesms8pJGJ4fJTrNFcEDGC+5ZlcBnLzpoozEDd3jsGSTXgWDyRfBy6Vevlso2r80Q3rz8LprDHBRBlCtZFTODO8iDp6vJ22RcjOdTXjwmak4WSgl6c9WVcNzeAY0FqpuH6RiG42lRjMACxoR804JcEPPBCzdVlfPfxo1ag6SewRu7ZmomkA0lK4+BuCfWGOBf7Oo5hOPfrhAADHtgjDw6+W1V1WYa+D77mxo7ZkwE4rP4/UkkUZQ4xlgTzGu70ZAaARu7pWEdbU1gFjavRT/fIZ9+hh4icLYqQJcbIib8qpjAAUHq8u12JV/Gn/qmaxiEU4ewXqJGJGgLIz9yGc/SEygQwg+iZVAWWOoEQwgtHrHSTjTBu0cgdsfS0bOMaMTp5zx3OhFAmZoF4G+XyyHpV5e+6XQ1cYA8h11IfO4hbkCXfcy4a99o5FfWAcKJfX/lvWFmCbGWgs/1n7eUGoEA8jDL9+Sr5Aq3J/u7peGgrOCZhUR5kD8wjy4MCOncyT+0mcy8k42DLJ01TGAqq3Mz8kCdjz3n8UKA0Atv+/XzFWkh1BvrQdgiLICuMBC8EbgFdQBjAeYtz5PD/9G4p/90lWCAjlUspztOHC0GLf2ZHJGrLJj5281auFdGjE30PPNucIAbuH46jfEAFsOFOG2RxIFFNotBj8YoFD1aBdjACbKcvIdqKqxo82QKdI0q0MYgqdJYiqBaIaEfSuEFVhYVTQUL49snBOI1AgGkAfI3HBULwQVhb88EYf8IjKAke1rQWFlFe5g6VNG1DxjEDVH0qsvlcormRiSKabOb4wBKAEUA3iEo1lANDLXiP2u/npRBuD/ZAPIPVqMuwckQfOglj8BkxeKA0hqL8u1z41ZqhpsMJn1pdFS0qYx1GAGMHap5duOiSfKMxrNukZi6o+6l0rP4N187Cxu7ZYkCRPuMQhKNTJYLo3KKuoxgLsJX036DTEAJUAvTiAZIKoOFq4e7WcYQP+O3bkncdcTLGGTCK3teExINkrpiYQorTKjFQtXdOD7mPBaiMRbGqJkG9RgBjAcunuPFuKOfnESGGkfgp5vz8YJvcK1xWrHsImL1SCqyl6dwzBjSZ0X61KIW4A3GYBbQOcIjIiXx/w1M4CxOCgBbumZoHSX5t2iMX+dbH+cIAP7dyGSLiEOFJ+pwX3EAjJTycuE9oPjkHNc7zPAyuupW+DEvEWV9RyBiXrtg8ZQgxlATYDDoXL9eny+QKV+OfsHqxRwj9dn4YP4jXjso/lw5sT4sMyZCbf1TsLeY4xpXzpVVlvh+/Z8YYAOIfgo0hjkn2OABYr5zmeAuHMYIEv/lvoMcPCcaODPMYARDYy+IANs3FuAm7rx3cNxXY9YLNwoBSgMBrg4dIufyyLq+8VChVF0YakZjzg8PDgVH0auxTPfLsP1BLUwxO0ZhVt7xGDH4bp2uQ2lBjMAx9Uo7fbDqv0KlMgHYTVONVmqQgZXUqzg6VoH4d2ItWId6NeZrVbV54cBIio2FyIWj+it3J2BSsK8MV7EnGQfAQu35ONmIoI8Y3AdEbIdI/HYJwthZUVtnqUvsoxVuYID9IqGqzf31DA88RUlgHgmjUTXGcsPQWvPVHRiDCW8/NJIat86Q+lO9pjM/UqplQTQRFXL+JPQtfqzyR6dvfUYnDku7ibc1CcOa3ZLmJZMyXFQgTGjwLbuIDVbdQSV3isoazPdwCwdx2RVSgOT9CFqHwYnlttjydt2YRg6Lvsi8uTSqBEMQCgC3RUCBBk5+Udcx5gAK2p7RUlFTg6gclIEoc9Hs3FKxbFloJfuOIbPIheijMkiShpemAFIL4/WTZ1OE9Hnk4V6yxQ5f/Hmk7iBPYW9ic8jIDUCfT/PVk2keGOjq9esVXugdWUCaKjUGW4fhn7/kRpAJCPHYOqqHGidxsOZyaIsK9M5BEPqh1gV89oQPT8HmvdEaH7BqmQtmf3d8DX62hc0z6TFh6UcvEck/tw3BQcLxIVLKaJGQbl7jcrqcuWkrF0YM0X0HINGz9iFZqw4Sviae6JIHM8Qsaw6hsNvWDpOlrDI9sUkyn+nRjCAVPZS+Hy9MnhC9m54vJmCP/aehOa+sfjDI7Ho9MIUjEpeh8KqupaqO/NL8JfH4/C3PtEorZbBqt8w2iDjdUZP2gitPQsmhuKfz0zHEX0gSdnrjomnsSVT0Nlj+HsEvD8DlarunkMQSgyoZOfKymHp9/Zh0O4bhV6fCnJIbRN6nb60pbnQHvpeMIIsxNRyDJ75RuoRqonVJUDkjH2qDLzCG/J7Hx6P4YEr5DQlTex4fdyPuo8kAm1emIZq/ZkIKlGePtUTUK+NonCVDgwPZtu8cQifQ2W5bivIWJ2LR9/PwF8eT8P1/jG4sWck/v18CkaEL0dpJSf/f6sg3mAGUAELzpvVATsTEvUVzPKAm/YXKtDCxj0ncKbM6O3HwZPevMMmrFIl4m/xj8eanYwPXPjRDQZY+OMBXNdVikM4uYcgfRXbzPCKGhwvLsXkZXuRuvAgpiw6jOSFe7Biy3G1BXBIrPZq9WxHCsoxaUkO0hbuR9qSA0jO2o+lW/IBS7ng8BVk2Yz9BWWIWZSDyUuYTHIQkxbux8qdxwFruThp1Debsf/oaSQs3ofU7H1IX7QPCdkHsHkvA2Es12IH4zX/em6KWEidgjH0e8LKhDF4KAZQRVKYUsa7WlUtpW4M7rSMwD+eikdBkWT5CEOZUY1q7DhagJXbj2LVjmPIL6jrm8iq48b21BhqMAOo/Dce7G1n455muUilLwphdsbkz9U4U1UBn9dZMCpYieu3gqVFmkzouSQsUFxWifsGpao+QzQHe30yX1e09HtfgFQ3Lrvk7kkNXdl6hOp+tjmEUcgALG370/PqiI2byEjUKaz1gJjnEseBFPfDTjgxH4E2fOcwTFlBpq0SXUNh+USfsKCydvtZsOUEbuoSCqfO4bg+IAnL9MgqJYZDFY0wloQwEceMxTZZNIJlZa5skSg1YfIQxm/yWkblauF21chROYZ4bpUqxOj/ToZ0/fCOVHbyxhyJH1ht0ihCGIrZf+bazhifJS5VypnmEw9Xz3DEqyJPDpVqprYgcj9FrJp4qZ+rC3d5QvWDDrHWM2fqbASK5XqmuTHO6gN5R5FRArRQV+lam5IeVGIdZlj1Eq7HCyvwwGAWm5IMqRYvTkPBGcmZlLI6+gQqJZAMw63Ujkc/ZTk8E5y8Y9C8WxRW7JLAGhlAldIToVH7KhwjMqOqHE4JcMFFdGnUCAY4n4QD65iillRBMA6ScPqn8SzGHCZlVDtMgN8bc3GqXJot0svFvoFcKJQo7B1AOlB4Fv83IEFKorhH4W99E7FhnzRT4l5EfYSDxO+gYmoop5ebFHvzWVXXUKDSZsXgrxi+JUxLMqVMc6UGsTCZHuxhHQW1KOS6b5M2qrA5oebsIdTyxRSUVok0MavZrp36ehxKYrFpwGYhgzT+nZuEAUjUvrM3HsbIlJ0YM3k9FqzLRZU+OHauVAew53Ap7nwiVQWQVAeOtmEY+O0iVJp5HkU2YeXsE6evPV0KxM7fBiePIDEr2TF84HSsz2NwSaSN6jyqxorlZy8sypualNNGF+GVZgdeDVwpxZvoIGpnwqMfLUBFjZTLrWMASkSxAEgJC/erpBYWrXb2JsA2FKY5dOrUIX9JWw8WImzWFnwdvxYpWXtxokRvOae3mBXrqHHUJAxwuLAMj382UxoqtSMSKASaZwT6fpSJXYaTQufkqLl7JOHSm9k8dHWGYvCopZAKKFI4kns3++2puvh6k5ThQasl/Ml8fs8Q/O2JyZhZ22yJosasJMcFjIrLSnuPlaE3nTbtmLzJSqUxeHhgCg4VENWj60dGBa96QjJhyX7cFDBRjROLYGntxqDvFz+gUnUQlxVfZQa+iV+DP/WiX4K+jlgFAfv7gARkrJet0G6tqWXExlCTMMDx0xZ8EbcG//dsuiQvsvgCK2+0i8B9T07Gj3uNitdiNn5oWi/pW0xvVttBCJ4ckY1i1S/QBquNyo/0z5EmUjZUWWlerZTS7ISkd4rGdX4heG3CMhw8bjRhpJvoynCA2WZFwvwDuJ9lZztMkDJyHUPx8HMp2HpAmF5JCd3ZVKeo2RGesRfX873d2egiQflLOr0yBYeUmatbVWYrBn69RK+BzHY53CKCcUNALJ76cj5W7zqq9B9KlP+lj1CTMIBBrMUzPGQRXNl0iWZQ10i1J/77hTTkneKKkEHgzvBZ1GrJJGb3L2bkto1Qee5H9N66Slw66NEzvHDVqHY4MCJlM65najTtdQJSOobh3n6TMS5pE06W1N8LueqofImSpL5ZaVPSku5CipOcR9Eu1gG/VywsYw/ms9sxZ80BdGXVcT4/9/zOrOJhwuPvTUfOcbq8eS4LWUhjbIfyTtIEtGJk8mY09xRPo7PPJJVZ7T90KvYfN0w7WSRvhq2G1mGiZDdT6nUKg98b07B6Uz14ndpO6vclbTg1CQNQ7Br7Nf+fMD8Ht7NDuHuUFGfsNBHPfp2t/AdimonWzKDG9Xw5DxNcWaypfRC6Dp+PY6fF4SMdMWiG0VTjpMkEL1p/BO4vsmImJ0DP4e8ciweeTce4yVuRq7pzG8Qu3Nwe5NmkvDrtkwsrTkQ106SzqC2lTlmzmG2Yu+wAHv14EVyYRq62Makh8Oce8RiZsAGnq/SpUF+m+yKV+SBj82X8Bjiz+CMLXlLp6zgBfT+bi/xikWCGVyQt+xBc3YPgRM8qV39HE14euRJF5fXfq2moSRhA+bSVX4CTKwM7NesQrqOLloPkMxnN3KOQsUZCxmITy7WTsvfg990JbmQuP331Eej7aSbKlWLIm9eotuycDDvvrzPamfJKBKatwz+eTVZuUVWwio2f3CfgL/0T8GHIBoWrryW1qu2wSLudWs9efeInlE6G6UcqLKlAdOYOeL+VIb2P6fJmzkPbYNzUdTJeHrkUG/OMpAxKDW5dwjeqYIMunWPm7oaTJ+sIUuEjmDYMr42hAswxYycpWfmnS6vw8GB2WmGPQ0qKMAwatRQWcRtSM9C/q2moaRiAq0WtHMIB6ooVfpq0WvnUXdiapdNEeA3LUP4AzkKN8iXJeRmrD+MPvag7EAMXr/ZUo/+OUnT04tT0nIlNLDY0iY2X2c61xaCpUkiZfnOuzg5R+P0jSRjy/VIs3UbHCkeQ31ejTLHaLfkidLy4DKOSN6HlC1OlgSNbw6hCGBG4vUccho5eheVbGeXTnUhKX9Vd28rnQ8tEfADb9p3C7b3DVVcz1czSw4S3Q9fUha6VaSgPFDhti94qj0CaMHR6ZQZOlVEi2kF0vWEeNxU1CQNQ07Wyg5WKFFITF9FZWlUNt2FsuRIGZ9bo9YhFyhKRAmaKWUdl7YoOn7kNzh7M0ae9b8J9A5JwrEACHUqi6gOkRLdyf8qealBxWRXiFxxC13cXwIW5/e0DpYRLh1Bc3z0ST32VhUUqsYL3Ea/chYj1/0ZNWo/72S5Ov15KxQTjgefT8UnketWLyGBApU/wWZRDRv9IUP4yuQ4H3mDRzPZhcO5C93Aoen00B1Vq8i0qpkLALHdy1h28b2CaXm84DDf6m7BQMRklE51CVI7rnrUpqEkY4KfPJLaOYZrOW5sLZ794OKt9Mwpeb6WiUvX0ESWNHkMORLXFCre3+PKM70fCtbMJk+czr1AUNm4brJDJ61R+vCo7Y3jY6r7dDAsWb83H0DHLcXufSYJbZNCmXTRu7RqGV4IWI/eU6CC8TvzxoqxFzdmDB55NlS2FZleHYFzXJRxd356G6AX7kF9i9DYmSZNLKRFXo/f+gWr7WkEPnV7L6FjJWfztmcnQOifB2T0WtwTEYNUm3Xylp48ldHSJFpi2U3wJqpNJJN4Yy05nokOo9jqqN8CvUAJciORBuXrt6PdllgyqTzSauYUicZGOYLFL/T5jdX/CRhCM2LF8a8twjIgzEh64d1sxeGQWZq7UwRXq3kTKUqETO1uYzxggC/aeKMHXyWtVPV2paczm0fF4aEAapq6oQyjlHT+N/l8sETHPrl2dIvCHR2Lw0phsLNp6BGV6jF4khyAY6LRSLlndAUVRf/JsFfp/lolNe0/WSpgtBwpUuXqFj+gQjIdeykDhWYp0KfYgr16DY8Wncf+T3MboQwnHH3tPVi1vSLUmZJ0+2WR02RhAxb10F+WabcdwUwDhTYzbR+MfA1Kw4yRXk1QQMyZt8Cj2ytVr/bSKxIjIOj2ADaBu6DEJdz+aiDX7dOcSJ8ZG8StQRPHPs04B/2js+UBBaRUiMndICzju421ZViYKwWmbsXBjIR56fga0NmxtNwG39YjDsAnLsC1Xch31LxJrQi/dQAFfpfz45AnZhqqqa/DcV3OgtQjBxPS6TJ1N+04IRoIIIo8g3DUgDftO6q5sfXx4m1e/XyplaIhZ6BSBDyOlHY7hQbxcdNkYQKqC1dUJGjx6sYI4KRRNhzi0eS0Nq3KoPVPIWZC8LA+3EEbOSJpfglLmomfWZbxkrT8MV99JqvfgXwckYPpyAVqK9iXFI9U4KSHA2IAAV+pr+0VlNarXzl19E6W9u18UbugRoTqdcOt54qtMrM8pqD2f3kWl1evFl2rd8jYphiNkw67DZ9CbxTFZOq5jEoaOJ05fGOPQqXLc1StV6T+qfJ6bCW+MXYDict6oCqdKK/HWxJVKAXZloSuPcNzzxCQcPSHafu3iv0yMcNkYwPDlU+Pm7rU/vxh/Y8dwtxhpwNA5EH98JBKPfpiJgHfT8Tsqbl6JqpY/B+nPfZOwJ19fKayNm3NcIGCEQxFv7xWNwWPmYeH246g8rxeBHrJWjhL+ZnTlFtqaewq93lkgK65jEO54LBHxc3LrnEOOal2/EAXPwOufq+3sP1KCb5N34i52Su9IMc+CDTEYkUCMoEgjRjoHfrVUSR2nrixTQ1d2ONq+mI7+n2ajxbMs90rEUjSclGMrGKEz60rv1meA+v82FV1GBhBbn1YBQ6ak+AXH0IwlZD2j4UK8G7Xdjolq0FjPn40dlARoPwrfJUkyhJoEukZrrHjk/QzVnYvdxMUJQ005El3fnofvkjZg+bZ8nK6g46j+k0jCJSWCiprpSlRZZTWGjFyM9k+kYHmOeB/JKjUqDmEoscI+QlZUm6ux7cgZRMzepmog3fnYZEnfYo8APpNHHG4NCMe6PSwPb7TEs2LFnhLc1jMEmjvL2SVIkUcPZv1yIYRLaTv/eIWnfHZEFhRYqp6pW59+MwxwMRo9eQOaEdNGxw3LtbMoE/sKE/3KtiudQjBk3FpUKJ5hWymaP/zZji37i3DPU1NUDyLNi/X7EuBK25+VOzuH4bqucbj3qVQ8/eUCBE7fjZW7C1BV28TCCocKTVtg1k3P8hqz9ORVA10hJqyNQI26gd+ZX4aU7EMYHrwWrV+egVseYa4D92nGMkLhyn5E3N/dotDMPRTjp+sYfjqeDMQRHEhZsQ+3d41Qji4pSMmydixiybLyEQo82+uDWcg/TdOX7ujG+/cbQleYAWRfnLYsF14vTkEzin33CWryXHzj8dDAJIRO34RKdRo5oNzIiKttmrz5+BkM+GgerqNC2Yl7Nxs+cBUxrBoiHkXW1u0YihsCIuE3bDbCZx/EWRWaFY2dxpdojfoq4xZiI16P3yEa/4qtx/Dc11m4+zG2p58IraP4+1VXEEowBrKIMmYdhI4T0WpgOtIWHdKFj0MaQ6tQbR1sbtXOQnR/dxpuDKDUINNwO4jAX/qa8EXMShSqKh/cvVgJjMbu5WeCK8sA9SRqSZUZP6zNxcQpWzE6ZTNmLduPU6cN+5yeNQnG8HRlq3NV6llHNMR47aBvF+HeJxPgrJQv6heEYTFpg7Bt3Y+uF1jwfns6th3UU9hVXMGs5r1GR/fIc9lRVm3FJ2HrcCsVUeoIlEqMU9AtS8ailaKXv7mtewICPpiH8OlbUKLiF4bCSClCtJLoEDryXFGV3Ypl208iZNoWjEneiElZ+7DvRD3/Aq0Ke5Vcd/4O0OR0RRlAwZesUlW7Lhr30z2NPjED039hUixR+9vRk2VYuukERqVsQ+8R8/Dg86m4KYA4A+oasXBliViaYW3C8eAziQpcQbLazSroU6OAKGLm0d8+ZPQqFZtXoWpKFQI2mITpFYW7ByTDZ9gMvB26DtOX52HXoSJU1wJQDJyvoTD+lOp6AVwIUygM7rDqWAg6fJT1cfk54IoyAAdIOYhUZI7FEKQ6tkTO6BOjwshBori2Yl3OKQRP24ox6VsQO38/tueeVWXZ66jOFSwDb8eZCjOWbjmJz6NXqOaKXMXNVP3feGjtwtHzvQUotXJjccCqfAj02skkhmVsVzELUVL1xo9ekRj45WKkZe9XjaHPJ2PbkEk/WlSO2SsPY+KUHRiTshXTVh3CGQY+1AKoUT5/FZFUSrJ4MSVgbXgYJKYimUj13+/y0BVlgAuTAzbuvwrcwEGpQVFlDV4bn41b/VhlhEpSkFL6ft9rMrzfm474BXvrilFTY7fp7mLdYWPQ5rwzCHhjhhSzYnDFJwbXecZh1nppA1tDf4FC09hxqqwCbV6arMAZbCnHXgLsxEGYeP26x3J39uoT1JKxp2XvOIHnxy7HPf3j4MLS8zTt3APh7BMKr1enY+0+iRgSgXwhLMIvRb88A9gYHJT9mCHRarsVQ8ashdaCezdLvLLyd10ipPLRu0XB/c2pyNQ7apKUYFGWJ53DZAWJ0u07ehp3DUgU9A338rYmvB0kzaEZhyA8nLRi+3G4MhLJJhLeUXByi8OEmexLrK9EldSho5d1mBfp4KmzeG3cItzIvEPqB2Q2ZaHEq3L0StlrGYX7+qdg51HiGBUoova5f2n65RnAzomo1BtOsWZvPpp7chWapG4vB5WaturJF6K8hGqFtWegJh7vRaxGoQJK6CAM4vjtdtSQG9haHcAjH82XxE+am20j8dQXkvSpvGv6985cydzAaDgxEcXHhFv943AonxNGlVPCNaolTL1UtvTsg2j5ZKqOTorCdT6Sq6jy+FSX71BoXYLg2jVRdVAbGrRMhcF/ohX+wvSLM4AyDJTLlbYvsOdoMRZvzcOanFNYuf0U5q3fh7DpG/DYJ/Pwxz50I0tegSuTMz3ovzfBe+gMLN1huHAF8iXIIzKXA26vzVJhWCfa6+3D8MJ3ksol8QpZjXPXHlZbDSORTj5xaN4lDOu36wkakuFQu88fL63CmxNXopk3TVipLK4SSjuGopl/HDq+MhcfRG5EyvL9WL49F2t3nMCqrcexIeckatSWc40Baom7t4JNqQVsaMoXEpE27DxQhHdCV+OOR5mVSwcMtwfpA/zHbtH4PGYt9pw0sIeCFpgwdR2u82b3EJZ3T4STWxRGJq9X5wgwRDTtTXmn8Ps+cXB2D1btYzWvGDz2/hwU6vA0Ulm1DakL8tBpCMGvhHbRhUu8HoEsQXj846nIWJOHKoVmvpAGz8/qcAO/BvrFGaAxtPHASQxgY0q2qSH4lMqiF72L4/D3fpPw1MfzMCxoPbq/n4FmvsFw8opTHT4IIr21axI2H5buWyqSyNVol05cfT6eK2KbnUIUciccLV5IwxtjF2LQmAVo+SprIJPhouBCn77qXB6M+wemYlL2AdgsdcpindPj1zTd59NvhwG4X1NT1EV2tQ2YlLkX9/SlwyZEUrqpvTODSFUWo9OGmMR4NGNzB5WwEYbhpmUqsKu0RgU7Z7BHJmvx5mO4ju1kPJmpEyfoXVXpLFr0DwI1fePgrBpMhcPVNwKvTFiCw8V1YE3eVll3Oh7iGgM0EXGvtjAPz1H1kzHNOXYGQ76Zj+ad2WfXBK0LTT7a/TFwZV8fZhOxWEN7E3q+NxtF5ZVqhpTprySA2N1GqntQ2ma4uo/TkUlhcPWOhZNqMk1Fj6ufekeQKoGbsVwQSyRCturw/xK6berAzeWg3wwDiAkmmH3m4xmVNhQ5gAWrjqD78Dm4KSBC9QnS2oRAayNAzlu6xeP1CctU5xIS0UWqMqcKFxP+baRYi28hacEeqdHDeAO3hNYTlIJHZ9KDA1MwOn0TCs6I25peTbtVWrpKCFl3+tSWfft102+GAQQOLP4yhc3R060kgCODzklYt6MQ41J2KJDFW8GrMSZtA9bnGeFeyayt0bN15R56IojyTtZN2LGSSsRn5eDD0DUK1Pmf2LWYvfwgzpw1PJF6foHKXZAtqk7ky8r/LUiB3w4DXKPLQtcY4CqnawxwldM1BrjK6RoDXOVEBmh8u4lr9JsnMoCgGK/RVUn/D2ReH4U+KhhNAAAAAElFTkSuQmCC" alt="학교 로고"><div><small>프로그래밍언어기초 I</small><h1>C 반복문 아케이드</h1></div></div>
+  <div class="tabs" role="group" aria-label="게임 모드">
+    <button id="t-for" aria-pressed="true">숫자 징검다리</button>
+    <button id="t-gem" aria-pressed="false">보석 로봇</button>
+    <button id="t-nest" aria-pressed="false">별 찍기 공방</button>
+    <button id="t-belt" aria-pressed="false">검사대 컨베이어</button>
+  </div>
+  <div class="hud"><span>점수 <b id="score">0</b></span><span id="prog"></span></div>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <section class="mode" id="m-for">
+      <p class="qbar">이 코드의 출력 결과는?</p>
+      <div class="split">
+        <div class="col"><ol class="codep" id="fCode"></ol>
+          <div class="phase" id="phase"><span>① 초기식</span><span>② 조건식</span><span>③ 본문</span><span>④ 증감식</span></div>
+          <div class="msg" id="fMsg">로봇이 변수 i의 값을 따라 징검다리를 건너요.</div></div>
+        <div class="panel"><div class="vars" id="fVars"></div><div class="nl" id="nl"></div><div class="con" id="fCon">출력: </div></div>
+      </div>
+      <div class="quiz"><div class="ch" id="fCh"></div></div>
+    </section>
+    <section class="mode" id="m-gem" hidden>
+      <p class="qbar"><b id="gName"></b> · <span id="gGoal"></span></p>
+      <div class="gtrack" id="gTrack"><div class="grobot" id="gRobot">🤖</div></div>
+      <div class="gvars">
+        <div class="gibox" id="gIbox" title="for문 설명">i <b id="gIval">?</b></div>
+        <div class="gbub" id="gBub">숫자를 맞추고 ▶ 실행을 누르세요</div>
+        <span class="gstat">💎 <b id="gGc">0/0</b></span>
+        <span class="gstat" id="gHearts"></span>
+      </div>
+      <div class="gphases" id="gPhases">
+        <button class="gph" data-p="1" data-d="init">① 초기식</button>
+        <button class="gph" data-p="2" data-d="cond">② 조건식</button>
+        <button class="gph" data-p="3" data-d="for">③ 본문 jump(i)</button>
+        <button class="gph" data-p="4" data-d="step">④ 증감식</button>
+      </div>
+      <div class="gcode" id="gCode"></div>
+      <div class="gctl">
+        <button class="btn go" id="gRun">▶ 실행</button>
+        <button class="btn sub" id="gReset">↺ 처음 값</button>
+        <button class="btn sub" id="gSpeed">속도: 보통</button>
+        <span class="glines" id="gLines"></span>
+      </div>
+    </section>
+    <section class="mode" id="m-nest" hidden>
+      <p class="qbar">이 코드가 찍는 모양은?</p>
+      <div class="split">
+        <div class="col"><ol class="codep" id="nCode2"></ol><div class="msg" id="gMsg">바깥 for는 줄, 안쪽 for는 칸을 만들어요.</div></div>
+        <div class="panel"><div class="vars" id="gVars"></div><div class="grid" id="grid"></div><div class="con" id="gCon" hidden></div></div>
+      </div>
+      <div class="quiz"><div class="ch pat" id="gCh"></div></div>
+    </section>
+    <section class="mode" id="m-belt" hidden>
+      <p class="qbar">이 코드의 실행 결과는?</p>
+      <div class="split">
+        <div class="col"><ol class="codep" id="bCode"></ol><div class="msg" id="bMsg">값이 검사대를 지나며 출력, 건너뛰기(continue), 탈출(break)로 나뉘어요.</div></div>
+        <div class="panel">
+          <div class="belt"><div class="item" id="item">대기 중</div></div>
+          <div class="lamp" id="lamp">반복 실행 대기</div>
+          <div class="bins"><div class="bin p"><h4>printf로 출력</h4><div id="binP"></div></div><div class="bin s"><h4>continue로 건너뜀</h4><div id="binS"></div></div></div>
+          <div class="con" id="bCon">출력: </div>
+        </div>
+      </div>
+      <div class="quiz"><div class="ch" id="bCh"></div></div>
+    </section>
+    <div class="note" id="note" hidden aria-live="polite">
+      <h3 id="nHead"></h3><p id="nBody"></p>
+      <div class="nrow"><span class="hint" id="nHint"></span><span class="nbtns"><button class="btn sub" id="nMore"></button><button class="btn" id="next"></button></span></div>
+    </div>
+    <div class="det" id="det" hidden role="dialog" aria-labelledby="dT"></div>
+    <div class="vid" id="vid" hidden role="dialog" aria-label="영상 강의">
+      <div class="vtop"><b id="vT"></b><button class="btn x" id="vX">닫기</button></div>
+      <div class="vscr" id="vScr">
+        <span class="vch" id="vCh"></span>
+        <div class="vboard" id="vBoard">
+          <div><pre class="vcode" id="vCode"></pre>
+            <svg class="vflow" id="vFlow" viewBox="0 0 610 150" aria-hidden="true">
+              <defs><marker id="vAr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:#cfc4f2;stroke:none"/></marker></defs>
+              <g class="init"><rect x="5" y="48" width="125" height="42" rx="10"/><text x="67" y="75">① 초기식</text></g>
+              <g class="cond"><rect x="160" y="48" width="125" height="42" rx="10"/><text x="222" y="75">② 조건식</text></g>
+              <g class="body"><rect x="315" y="48" width="125" height="42" rx="10"/><text x="377" y="75">③ 본문</text></g>
+              <g class="inc"><rect x="470" y="48" width="125" height="42" rx="10"/><text x="532" y="75">④ 증감식</text></g>
+              <path d="M130 69H156" marker-end="url(#vAr)"/><path d="M285 69H311" marker-end="url(#vAr)"/><path d="M440 69H466" marker-end="url(#vAr)"/>
+              <text x="298" y="62" style="font-size:12px">참</text>
+              <g class="loop"><path d="M532 90V125H222V94" marker-end="url(#vAr)"/><text x="377" y="143" style="font-size:13px">다시 ②로</text></g>
+              <g class="end"><path d="M222 48V22" marker-end="url(#vAr)"/><text x="262" y="34" style="font-size:13px">거짓 → 끝</text></g>
+            </svg>
+            <div class="vtrack" id="vTrack"></div>
+          </div>
+          <div class="vpan"><div class="vvars" id="vVars"></div><div class="vinote" id="vINote"></div><div class="vcond" id="vCond"></div><div class="vout" id="vOut"></div></div>
+        </div>
+        <div class="vtitle" id="vTitle"></div>
+        <div class="vprof" id="vProf">🧑‍🏫</div>
+        <div class="vsub" id="vSub"></div>
+        <div class="vbig" id="vBig" hidden></div>
+      </div>
+      <div class="vprog" id="vProg"><i id="vFill"></i></div>
+      <div class="vctl"><button id="vPrev" aria-label="이전 장면">⏮</button><button class="vpp" id="vPP">⏸</button><button id="vNextS" aria-label="다음 장면">⏭</button>
+        <span class="tm" id="vTm"></span><button id="vMute">🔊 소리</button><button id="vRate">속도 1×</button><span class="vnote" id="vNote"></span></div>
+      <div class="vchap" id="vChap"></div>
+    </div>
+    <div class="ov" id="ov"><div class="ovc"><h2 id="ovT"></h2><p id="ovP"></p><button class="btn" id="go">시작하기</button></div></div>
+  </div>
+  <aside class="side">
+    <section class="card">
+      <h2>개념 카드</h2>
+      <div class="cards" id="cards"></div>
+      <p class="help">카드를 누르면 게임 화면에 자세한 설명과 예제가 열려요. 문제를 푼 뒤에는 설명 카드의 "자세히" 버튼으로도 볼 수 있어요.</p>
+    </section>
+    <section class="card">
+      <h2>최근 기록</h2>
+      <ul id="log"><li style="color:var(--mut)">아직 기록이 없어요. 게임을 시작해 보세요.</li></ul>
+    </section>
+  </aside>
+</main>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- 1. 숫자 징검다리 (단일 for) ---------- */
+const P=(i)=>i+' ';
+const FOR=[
+ {code:[['int i;','d'],['for (i = 0; i < 5; i++)','for'],['    printf("%d ", i);','body']],init:0,cond:i=>i<5,ct:i=>i+' < 5',step:i=>i+1,body:P,ch:['0 1 2 3 4','1 2 3 4 5','0 1 2 3 4 5','1 2 3 4'],k:'for',
+  ex:'for는 ① 초기식(i = 0) → ② 조건식 검사 → ③ 본문 → ④ 증감식(i++) → 다시 ②의 순서로 돌아요. i가 5가 되면 5 < 5가 거짓이라 멈춰요. 그래서 0부터 4까지 5번.'},
+ {code:[['int i;','d'],['for (i = 1; i <= 10; i += 3)','for'],['    printf("%d ", i);','body']],init:1,cond:i=>i<=10,ct:i=>i+' <= 10',step:i=>i+3,body:P,ch:['1 4 7 10','1 4 7','1 3 6 9','3 6 9 12'],k:'step',
+  ex:'i += 3이라 3씩 커져요: 1, 4, 7, 10. 다음 값 13은 13 <= 10이 거짓이라 멈춰요. <=라서 10도 포함돼요.'},
+ {code:[['int i;','d'],['for (i = 10; i > 0; i -= 2)','for'],['    printf("%d ", i);','body']],init:10,cond:i=>i>0,ct:i=>i+' > 0',step:i=>i-2,body:P,ch:['10 8 6 4 2','10 8 6 4 2 0','8 6 4 2 0','10 9 8 7 6'],k:'step',
+  ex:'i -= 2로 2씩 줄어들어요. i가 0이 되면 0 > 0이 거짓이라 0은 출력되지 않아요.'},
+ {code:[['int i, sum = 0;','d'],['for (i = 1; i <= 4; i++)','for'],['    sum += i;','body'],['printf("%d", sum);','after']],init:1,cond:i=>i<=4,ct:i=>i+' <= 4',step:i=>i+1,
+  vars:{sum:0},body:(i,v)=>{v.sum+=i;return null},after:(i,v)=>String(v.sum),ch:['10','4','1 2 3 4','15'],k:'sum',
+  ex:'sum에 1, 2, 3, 4를 차례로 더해요: 0 → 1 → 3 → 6 → 10. printf는 for 밖에 있어서 반복이 끝난 뒤 한 번만 실행돼요.'},
+ {code:[['int i, cnt = 0;','d'],['for (i = 1; i <= 20; i++)','for'],['    if (i % 5 == 0) cnt++;','body'],['printf("%d", cnt);','after']],init:1,cond:i=>i<=20,ct:i=>i+' <= 20',step:i=>i+1,
+  vars:{cnt:0},body:(i,v)=>{if(i%5===0){v.cnt++;return ''}return null},after:(i,v)=>String(v.cnt),ch:['4','5','20','3'],k:'sum',
+  ex:'1부터 20까지 돌면서 5로 나누어떨어지는 수(5, 10, 15, 20)를 만날 때마다 cnt가 1씩 커져요. 그래서 4.'},
+ {code:[['int i;','d'],['for (i = 0; i < 3; i++);','for'],['    printf("%d ", i);','after']],init:0,cond:i=>i<3,ct:i=>i+' < 3',step:i=>i+1,semi:1,after:i=>String(i),ch:['3','0 1 2','0 1 2 3','(출력 없음)'],k:'semi',
+  ex:'for 괄호 뒤에 ;가 붙었어요! 빈 문장 ;만 3번 반복되고, printf는 반복이 끝난 뒤(i = 3) 한 번만 실행돼요. 들여쓰기에 속지 마세요.'}
+];
+/* ---------- 2. 별 찍기 공방 (이중 for) ---------- */
+const R=(a,b)=>{const r=[];for(let x=a;x<=b;x++)r.push(x);return r};
+const NEST=[
+ {code:['for (i = 0; i < 3; i++) {','    for (j = 0; j < 4; j++)','        printf("*");','    printf("\\n");','}'],I:R(0,2),J:()=>R(0,3),tok:()=>'*',ch:['****\n****\n****','***\n***\n***\n***','************','****'],k:'nested',
+  ex:'바깥 for(i)가 한 번 돌 때마다 안쪽 for(j)는 처음부터 끝까지 4번 돌아요. 3줄 × 4개 = 별 12개. 안쪽 for가 끝나면 printf("\\n")으로 줄을 바꿔요.'},
+ {code:['for (i = 1; i <= 4; i++) {','    for (j = 1; j <= i; j++)','        printf("*");','    printf("\\n");','}'],I:R(1,4),J:i=>R(1,i),tok:()=>'*',ch:['*\n**\n***\n****','****\n***\n**\n*','****\n****\n****\n****','*\n*\n*\n*'],k:'nested',
+  ex:'안쪽 조건이 j <= i라서 i가 1이면 1개, 2면 2개… 줄 번호만큼 별을 찍어 계단이 돼요.'},
+ {code:['for (i = 1; i <= 4; i++) {','    for (j = i; j <= 4; j++)','        printf("*");','    printf("\\n");','}'],I:R(1,4),J:i=>R(i,4),tok:()=>'*',ch:['****\n***\n**\n*','*\n**\n***\n****','****\n****\n****\n****','***\n**\n*'],k:'nested',
+  ex:'안쪽 j가 i부터 4까지라 i가 1이면 4개, 2면 3개… 점점 줄어드는 역삼각형이 돼요.'},
+ {code:['for (i = 1; i <= 3; i++) {','    for (j = 1; j <= 3; j++)','        printf("%d", i);','    printf("\\n");','}'],I:R(1,3),J:()=>R(1,3),tok:i=>String(i),ch:['111\n222\n333','123\n123\n123','123\n456\n789','1\n22\n333'],k:'nested',
+  ex:'출력하는 변수가 i예요. i는 한 줄 안에서 바뀌지 않으니 줄마다 같은 숫자가 3번 찍혀요. j를 출력하면 123이 반복돼요.'},
+ {code:['for (i = 2; i <= 3; i++) {','    for (j = 1; j <= 3; j++)','        printf("%d ", i * j);','    printf("\\n");','}'],I:R(2,3),J:()=>R(1,3),tok:(i,j)=>String(i*j),ch:['2 4 6\n3 6 9','2 3\n4 6\n6 9','1 2 3\n2 4 6','2 4 6 3 6 9'],k:'nested',
+  ex:'구구단 원리예요. 바깥 i는 단(2단, 3단), 안쪽 j는 곱하는 수(1~3). 줄마다 i × 1, i × 2, i × 3을 찍어요.'},
+ {code:['int cnt = 0;','for (i = 0; i < 3; i++)','    for (j = 0; j < 4; j++)','        cnt++;','printf("%d", cnt);'],I:R(0,2),J:()=>R(0,3),tok:(i,j)=>String(i*4+j+1),fin:'12',ch:['12','7','3','4'],k:'nested',
+  ex:'안쪽 cnt++는 바깥 횟수 × 안쪽 횟수 = 3 × 4 = 12번 실행돼요. 칸에 적힌 숫자는 그때의 cnt 값이에요.'}
+];
+/* ---------- 3. 검사대 컨베이어 (while, break, continue) ---------- */
+const BELT=[
+ {code:[['int n = 1;','d'],['while (n < 50)','w'],['    n *= 3;','b'],['printf("%d", n);','a']],ch:['81','27','50','1 3 9 27 81'],k:'while',
+  run(){const e=[];let n=1;while(n<50){e.push({hl:'w',item:'n = '+n,lamp:n+' < 50 → 참'});const m=n*3;e.push({hl:'b',item:'n = '+n+' → '+m,lamp:'n *= 3'});n=m}
+   e.push({hl:'w',item:'n = '+n,kind:'end',lamp:n+' < 50 → 거짓, 반복 끝'});e.push({hl:'a',out:String(n),lamp:'반복 밖 printf'});return e},
+  ex:'while은 조건이 참인 동안 계속 반복해요. n은 1 → 3 → 9 → 27 → 81. 81 < 50이 거짓이 되어 멈추고, 그때 n 값 81을 출력해요.'},
+ {code:[['for (i = 1; i <= 8; i++) {','w'],['    if (i % 3 == 0) continue;','c'],['    printf("%d ", i);','p'],['}','e']],ch:['1 2 4 5 7 8','1 2','3 6','1 2 3 4 5 6 7 8'],k:'continue',
+  run(){const e=[];for(let i=1;i<=8;i++){if(i%3===0)e.push({hl:'c',item:'i = '+i,kind:'skip',lamp:i+' % 3 == 0 → continue!'});else e.push({hl:'p',item:'i = '+i,kind:'print',out:i+' '})}e.push({hl:'w',item:'i = 9',kind:'end',lamp:'9 <= 8 거짓, 반복 끝'});return e},
+  ex:'continue를 만나면 아래 printf를 건너뛰고 바로 다음 회차(i++)로 가요. 3과 6만 빠져요.'},
+ {code:[['for (i = 1; i <= 8; i++) {','w'],['    if (i == 5) break;','k'],['    printf("%d ", i);','p'],['}','e']],ch:['1 2 3 4','1 2 3 4 5','1 2 3 4 6 7 8','5'],k:'break',
+  run(){const e=[];for(let i=1;i<=8;i++){if(i===5){e.push({hl:'k',item:'i = 5',kind:'stop',lamp:'5 == 5 → break! 반복 탈출'});break}e.push({hl:'p',item:'i = '+i,kind:'print',out:i+' '})}return e},
+  ex:'break를 만나면 반복문을 완전히 빠져나와요. 5는 출력도 안 되고, 6, 7, 8은 검사조차 하지 않아요.'},
+ {code:[['for (i = 1; i <= 10; i++) {','w'],['    if (i > 7) break;','k'],['    if (i % 2 == 0) continue;','c'],['    printf("%d ", i);','p'],['}','e']],ch:['1 3 5 7','1 3 5 7 9','2 4 6','1 3 5'],k:'break',
+  run(){const e=[];for(let i=1;i<=10;i++){if(i>7){e.push({hl:'k',item:'i = '+i,kind:'stop',lamp:i+' > 7 → break! 반복 탈출'});break}if(i%2===0){e.push({hl:'c',item:'i = '+i,kind:'skip',lamp:'짝수 → continue'});continue}e.push({hl:'p',item:'i = '+i,kind:'print',out:i+' '})}return e},
+  ex:'짝수는 continue로 건너뛰고 홀수만 출력하다가, i가 8이 되면 8 > 7이 참이라 break로 끝나요. 9는 검사도 안 해요.'},
+ {code:[['int n = 0;','d'],['while (1) {','w'],['    n += 4;','b'],['    if (n > 10) break;','k'],['    printf("%d ", n);','p'],['}','e']],ch:['4 8','4 8 12','0 4 8','4'],k:'while',
+  run(){const e=[];let n=0;while(true){n+=4;if(n>10){e.push({hl:'k',item:'n = '+n,kind:'stop',lamp:n+' > 10 → break! 반복 탈출'});break}e.push({hl:'p',item:'n = '+n,kind:'print',out:n+' '})}return e},
+  ex:'while (1)은 조건이 항상 참이라 끝없이 돌아요. 그래서 안에 break가 꼭 필요해요. n이 12가 되면 12 > 10이 참 → break.'},
+ {code:[['int i = 0;','d'],['while (i < 3) {','w'],['    if (i == 1) continue;','c'],['    printf("%d ", i);','p'],['    i++;','b'],['}','e']],ch:['0 출력 후 무한 반복','0 2','0 1 2','0'],ans:'0 출력 후 무한 반복',k:'inf',
+  run(){return [{hl:'p',item:'i = 0',kind:'print',out:'0 '},{hl:'b',item:'i = 0 → 1',lamp:'i++'},{hl:'c',item:'i = 1',kind:'skip',lamp:'1 == 1 → continue (i++를 건너뜀)'},{hl:'c',item:'i = 1',kind:'skip',lamp:'또 1 == 1 → continue'},{hl:'c',item:'i = 1',kind:'skip',lamp:'또 1 == 1 → continue'},{hl:'w',item:'i = 1',kind:'inf',lamp:'무한 반복! i가 1에서 바뀌지 않아요'}]},
+  ex:'i가 1일 때 continue가 아래의 i++까지 건너뛰어 버려요. i는 영원히 1이라 같은 검사만 무한히 반복해요. while에서 continue를 쓸 때는 증가식이 건너뛰어지지 않는지 꼭 확인하세요.'}
+];
+const DET={
+ for:{t:'for문의 구조',c:'var(--int)',lead:'정해진 횟수만큼 반복할 때 써요. 괄호 안에 세 부분이 있어요.',rows:[['① 초기식','i = 0  → 처음 한 번만 실행'],['② 조건식','i < 5  → 참이면 본문 실행, 거짓이면 반복 끝'],['③ 본문','반복할 문장'],['④ 증감식','i++  → 본문 다음에 실행하고 다시 ②로']],
+  rules:['n번 반복: for (i = 0; i < n; i++) 또는 for (i = 1; i <= n; i++)','본문이 두 줄 이상이면 { }로 묶어요.'],warn:['조건이 처음부터 거짓이면 본문은 한 번도 실행되지 않아요.','반복이 끝난 뒤 i에는 조건을 처음 거짓으로 만든 값이 남아요(아래 예에서 5).'],
+  code:'int i;\nfor (i = 0; i < 5; i++)\n    printf("%d ", i);\nprintf("\\n끝난 뒤 i = %d", i);\n// 출력: 0 1 2 3 4\n//       끝난 뒤 i = 5'},
+ step:{t:'증감식 바꾸기',c:'var(--int)',lead:'i++만 있는 게 아니에요. 증감식으로 건너뛰거나 거꾸로 셀 수 있어요.',rows:[['i++','1씩 증가'],['i--','1씩 감소 (거꾸로 세기)'],['i += 3','3씩 증가'],['i -= 2','2씩 감소'],['i *= 2','2배씩 (1, 2, 4, 8 …)']],
+  rules:['거꾸로 셀 때는 조건도 반대로: for (i = 10; i > 0; i--)','짝수만: for (i = 0; i <= 10; i += 2)'],warn:['증가하는데 조건이 i > 0이거나, 감소하는데 i < 10이면 끝나지 않을 수 있어요.'],
+  code:'for (i = 10; i > 0; i -= 2)\n    printf("%d ", i);\n// 출력: 10 8 6 4 2'},
+ sum:{t:'누적 합과 개수 세기',c:'var(--dbl)',lead:'반복하면서 값을 더해 가거나(누적), 조건에 맞는 개수를 셀 수 있어요.',rows:[['누적 합','sum = 0으로 시작 → sum += i'],['개수 세기','cnt = 0으로 시작 → 조건이 참이면 cnt++'],['결과 출력','반복이 끝난 뒤 for 밖에서 한 번']],
+  rules:['sum, cnt는 반드시 0으로 초기화해요.','곱을 누적할 때는 1로 시작해요: mul = 1;'],warn:['초기화하지 않으면 쓰레기값에 더해져요.','printf를 for 안에 넣으면 중간 결과가 매번 출력돼요.'],
+  code:'int i, sum = 0;\nfor (i = 1; i <= 100; i++)\n    sum += i;\nprintf("%d", sum);\n// 출력: 5050'},
+ semi:{t:'for 뒤의 세미콜론',c:'var(--chr)',lead:'for (…); 처럼 괄호 뒤에 ;를 붙이면 빈 문장 ;이 반복 본문이 돼요.',rows:[['for (…);','빈 문장만 반복'],['다음 줄','반복이 끝난 뒤 한 번만 실행']],
+  rules:['for, while, if의 괄호 뒤에는 ;를 붙이지 않아요.'],warn:['컴파일 오류가 나지 않아서 찾기 어려워요.','들여쓰기는 컴퓨터가 보지 않아요. 보기에만 반복 안에 있는 것처럼 보여요.'],
+  code:'for (i = 0; i < 3; i++);\n    printf("%d ", i);\n// 출력: 3'},
+ nested:{t:'이중 for',c:'var(--dbl)',lead:'for 안에 for가 있으면, 바깥이 한 번 돌 때 안쪽은 처음부터 끝까지 다 돌아요. 바깥은 "줄", 안쪽은 "칸"이라고 생각하면 쉬워요.',rows:[['바깥 for (i)','몇 번째 줄인지'],['안쪽 for (j)','한 줄에 찍을 칸'],['총 실행 횟수','바깥 횟수 × 안쪽 횟수'],['줄 바꿈','안쪽 for가 끝난 뒤 printf("\\n")']],
+  rules:['직사각형: 안쪽 조건이 고정 (j < 4)','삼각형: 안쪽 조건에 i가 들어감 (j <= i)','구구단: i는 단, j는 곱하는 수'],warn:['안쪽과 바깥 변수 이름을 같게 쓰면(i, i) 반복이 엉켜요.','printf("\\n")을 안쪽 for 안에 넣으면 별마다 줄이 바뀌어요.'],
+  code:'for (i = 1; i <= 3; i++) {\n    for (j = 1; j <= i; j++)\n        printf("*");\n    printf("\\n");\n}\n// 출력: *\n//       **\n//       ***'},
+ while:{t:'while문',c:'var(--yes)',lead:'조건이 참인 동안 계속 반복해요. 몇 번 반복할지 미리 모를 때 편해요.',rows:[['모양','while (조건) { 본문 }'],['순서','조건 검사 → 참이면 본문 → 다시 조건 검사'],['while (1)','항상 참 → 안에서 break로 끝내야 해요']],
+  rules:['for (초기; 조건; 증감) 은 초기; while (조건) { 본문; 증감; } 과 같아요.','조건에 쓰는 변수는 본문 안에서 바뀌어야 끝나요.'],warn:['본문에서 조건 변수를 바꾸지 않으면 무한 반복이에요.'],
+  code:'int n = 1;\nwhile (n < 50)\n    n *= 3;\nprintf("%d", n);\n// 출력: 81'},
+ break:{t:'break',c:'var(--no)',lead:'반복문을 즉시, 완전히 빠져나와요.',rows:[['효과','반복 끝 → 반복문 다음 문장으로'],['이중 반복에서','가장 가까운(안쪽) 반복문 하나만 빠져나와요']],
+  rules:['찾던 값을 찾아서 더 돌 필요가 없을 때 써요.','while (1)과 짝으로 많이 써요.'],warn:['break 아래 문장은 그 회차에 실행되지 않아요.'],
+  code:'for (i = 1; i <= 8; i++) {\n    if (i == 5) break;\n    printf("%d ", i);\n}\n// 출력: 1 2 3 4'},
+ continue:{t:'continue',c:'var(--dbl)',lead:'이번 회차의 나머지를 건너뛰고 다음 회차로 넘어가요. 반복을 끝내지는 않아요.',rows:[['for에서','증감식(i++)으로 가서 계속'],['while에서','바로 조건 검사로 감 (증가식을 건너뛸 수 있음!)']],
+  rules:['특정 값만 빼고 처리할 때 써요: 3의 배수 빼고 출력'],warn:['while에서 i++가 continue 아래에 있으면 i가 바뀌지 않아 무한 반복이 돼요.'],
+  code:'for (i = 1; i <= 8; i++) {\n    if (i % 3 == 0) continue;\n    printf("%d ", i);\n}\n// 출력: 1 2 4 5 7 8'},
+ inf:{t:'무한 반복',c:'var(--no)',lead:'조건이 영원히 참이면 프로그램이 끝나지 않아요.',rows:[['원인 1','조건 변수를 바꾸지 않음'],['원인 2','증감 방향이 틀림 (i--인데 i < 10)'],['원인 3','while에서 continue가 증가식을 건너뜀'],['멈추기','실행 창에서 Ctrl + C']],
+  rules:['반복할 때마다 조건이 "끝을 향해" 가는지 확인해요.'],warn:['같은 출력이 끝없이 나오거나, 아무 반응 없이 멈춰 있으면 의심해요.'],
+  code:'int i = 0;\nwhile (i < 3) {\n    if (i == 1) continue;   // i++를 건너뜀!\n    printf("%d ", i);\n    i++;\n}\n// 출력: 0 그리고 무한 반복'}
+};
+Object.assign(DET,{
+ init:{t:'초기식 — 출발점',c:'var(--int)',lead:'i가 처음 가지는 값이에요. 보석 로봇이 처음 밟는 칸이 바로 초기식의 값이에요.',rows:[['i = 0','0번 칸에서 출발'],['i = 2','2번 칸에서 출발'],['i = 12','12번 칸에서 출발 (거꾸로 갈 때)']],
+  rules:['처음 실행할 값(처음 밟을 칸)을 정해요.','보석이 2, 4, 6 …에 있으면 출발은 i = 2'],warn:['초기식은 맨 처음 한 번만 실행돼요. 반복할 때마다 다시 0이 되지 않아요.'],
+  code:'for (i = 2; i < 10; i += 2)\n    jump(i);   // 2 4 6 8'},
+ cond:{t:'조건식과 경계값',c:'var(--chr)',lead:'조건식이 참인 동안만 본문을 실행해요. 거짓이 되는 순간 반복이 끝나요.',rows:[['i < 5','0 1 2 3 4 (5는 안 됨, 5번 반복)'],['i <= 5','0 1 2 3 4 5 (5까지, 6번 반복)'],['i > 5','i = 0에서 시작하면 처음부터 거짓 → 0번 실행']],
+  rules:['n번 반복: i = 0; i < n 또는 i = 1; i <= n','마지막 값을 포함하려면 <=, 빼려면 <'],warn:['< 와 <= 하나 차이로 마지막 하나가 달라져요. 가장 흔한 실수예요(경계값 오류).','조건이 너무 넓으면 트랙(배열) 밖까지 가요.'],
+  code:'for (i = 1; i <= 10; i += 3)   // 1 4 7 10\nfor (i = 1; i <  10; i += 3)   // 1 4 7'},
+ down:{t:'거꾸로 세기',c:'var(--dbl)',lead:'큰 수에서 출발해 -= 로 줄이면 거꾸로 반복해요. 이때 조건식도 > 나 >= 로 바꿔야 해요.',rows:[['i = 12','큰 수에서 출발'],['i >= 0','0까지 포함'],['i -= 3','3씩 감소']],
+  rules:['증가: i = 작은 수; i < 큰 수; i += k','감소: i = 큰 수; i >= 작은 수; i -= k'],warn:['감소하는데 조건이 i < 12이면 처음부터 거짓이거나 영원히 참이 될 수 있어요.'],
+  code:'for (i = 12; i >= 0; i -= 3)\n    jump(i);   // 12 9 6 3 0'}
+});
+const CARDS=[['for','for문의 구조'],['init','초기식 — 출발점'],['cond','조건식과 경계값'],['step','증감식 바꾸기'],['down','거꾸로 세기'],['sum','누적 합 · 개수'],['semi','for 뒤 세미콜론'],['nested','이중 for'],['while','while문'],['break','break'],['continue','continue'],['inf','무한 반복']];
+const MODES={
+ for:{name:'숫자 징검다리',data:FOR,intro:'for문의 i를 따라 로봇이 숫자 징검다리를 건너요. 코드를 읽고 출력을 먼저 예상해서 고르세요(클릭 또는 1~4 키). 고르면 ① 초기식 ② 조건식 ③ 본문 ④ 증감식 순서대로 실행되는 모습을 보여 줘요. '+FOR.length+'문제를 풀면 끝!'},
+ gem:{name:'보석 로봇',data:null,intro:'이번엔 출력을 고르지 않고 코드를 직접 바꿔요! for문의 ▲▼ 숫자와 기호를 바꾸고 ▶ 실행을 누르면, 로봇이 jump(i)로 i번 칸에 뛰어요. 💎을 모두 모으면 클리어, 🔥 함정이나 낭떠러지에 떨어지면 하트를 잃어요. 한 번에 성공하면 ⭐⭐⭐와 하트 +1. 7스테이지를 깨거나 하트 5개를 다 쓰면 끝!'},
+ nest:{name:'별 찍기 공방',data:NEST,intro:'이중 for문이 찍는 모양을 예상해서 고르세요. 고르면 바깥 i는 줄, 안쪽 j는 칸을 하나씩 채우며 실제로 찍어 줘요. '+NEST.length+'문제를 풀면 끝!'},
+ belt:{name:'검사대 컨베이어',data:BELT,intro:'while, break, continue로 움직이는 검사대예요. 값이 하나씩 검사대를 지나며 출력되거나, continue로 건너뛰거나, break로 반복이 멈춰요. 결과를 먼저 예상해서 고르세요. '+BELT.length+'문제를 풀면 끝!'}
+};
+
+const stage=$('stage'),ov=$('ov'),note=$('note'),det=$('det');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S={mode:'for',run:false,busy:false,i:0,score:0,right:0,streak:0,tok:0,log:[]};
+let onNext=null,onMore=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,RM?ms/3:ms));
+const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function codeNodes(src){const out=[];src.split('\n').forEach((ln,i)=>{if(i)out.push('\n');const k=ln.indexOf('//');if(k<0)out.push(ln);else out.push(ln.slice(0,k),mk('span',ln.slice(k),'cm'))});return out}
+function renderCode(ol,lines){ol.replaceChildren(...lines.map((l,j)=>{const li=mk('li');li.dataset.id=l[1];li.append(mk('span',String(j+1),'ln'),mk('span',l[0]));return li}))}
+function hl(ol,id){ol.querySelectorAll('li').forEach(li=>li.classList.toggle('now',li.dataset.id===id));const n=ol.querySelector('.now');if(n)n.scrollIntoView({block:'nearest'})}
+function pop(txt){const p=mk('div',txt,'pop');p.style.left='50%';p.style.top='40%';p.style.transform='translate(-50%,0)';stage.append(p);setTimeout(()=>p.remove(),820)}
+function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
+function hud(){$('score').textContent=S.score;const n=MODES[S.mode].data.length;$('prog').textContent=Math.min(S.i+1,n)+'/'+n+'문제'}
+function addLog(code,ok,txt){
+  S.log.unshift([code,ok,txt]);S.log.length=Math.min(S.log.length,6);
+  $('log').replaceChildren(...S.log.map(([c,g,t])=>{const li=mk('li'),r=mk('span',g?'맞음':'틀림','r');r.style.background=g?'var(--yes)':'var(--no)';li.append(r,mk('code',c),' '+t);return li}));
+}
+function grade(ok){if(ok){const g=10+Math.min(S.streak,5)*2;S.score+=g;S.streak++;S.right++;pop('+'+g+(S.streak>2?'  '+S.streak+'연속':''))}else{S.streak=0;shake()}hud()}
+function choices(box,list,onPick){box.replaceChildren(...shuffle(list.slice()).map((c,i)=>{const b=mk('button');b.append(mk('span',String(i+1),'k'),c);b.dataset.v=c;b.addEventListener('click',()=>onPick(c));return b}))}
+function markChoices(box,right,picked){box.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.v===right)b.classList.add('good');else if(b.dataset.v===picked)b.classList.add('bad')})}
+function showNote(o){
+  note.style.setProperty('--c',o.c);$('nHead').textContent=o.head;$('nBody').replaceChildren(...o.body);
+  $('nHint').textContent=o.hint||'';$('next').textContent=o.btn;onNext=o.next;
+  $('nMore').hidden=!o.more;if(o.more){$('nMore').textContent=o.more[0];onMore=o.more[1]}
+  note.hidden=false;note.scrollTop=0;$('next').focus({preventScroll:true});
+}
+function showDetail(d){
+  det.style.setProperty('--c',d.c);det.replaceChildren();
+  const h=mk('div',null,'dh'),h2=mk('h2',d.t),x=mk('button','닫기','btn x');h2.id='dT';x.addEventListener('click',()=>{det.hidden=true});h.append(h2);
+  const vk=Object.keys(VIDEOS).find(k=>DET[k]===d);
+  if(vk){const vb=mk('button','🎬 영상 강의 '+vLen(VIDEOS[vk]),'btn vbtn');vb.addEventListener('click',()=>vOpen(vk));h.append(vb)}
+  h.append(x);
+  const tb=mk('table');for(const [a,b] of d.rows){const tr=mk('tr');tr.append(mk('th',a),mk('td',b));tb.append(tr)}
+  const list=a=>{const u=mk('ul');for(const s of a)u.append(mk('li',s));return u};
+  const pre=mk('pre');pre.append(...codeNodes(d.code));
+  det.append(h,mk('p',d.lead),tb,mk('h3','이렇게 써요'),list(d.rules),mk('h3','주의할 점'),list(d.warn),mk('h3','예제'),pre);
+  det.hidden=false;det.scrollTop=0;x.focus({preventScroll:true});
+  if(innerWidth<860)stage.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+
+/* ================= 영상 강의 =================
+   장면 = {ch:장 이름, s:처음 화면, lines:[[자막, 바뀔 화면, 읽을 문장(생략하면 자막)]]}
+   한 문장씩 읽고, 문장이 시작될 때 화면이 바뀌어요. */
+const ANN=['안녕','안녕','안녕','안녕','안녕'];
+const VCODE={
+ five:'printf("안녕\\n");\nprintf("안녕\\n");\nprintf("안녕\\n");\nprintf("안녕\\n");\nprintf("안녕\\n");',
+ for:'int i;\nfor (<span data-p="init" data-l="① 초기식">i = 0</span>; <span data-p="cond" data-l="② 조건식">i &lt; 5</span>; <span data-p="inc" data-l="④ 증감식">i++</span>)\n    <span data-p="body" data-l="③ 본문">printf("안녕\\n");</span>',
+ for10:'int i;\nfor (<span data-p="init" data-l="① 초기식">i = 10</span>; <span data-p="cond" data-l="② 조건식">i &lt; 5</span>; <span data-p="inc" data-l="④ 증감식">i++</span>)\n    <span data-p="body" data-l="③ 본문">printf("안녕\\n");</span>'
+};
+const VIDEOS={
+ for:{t:'for문의 구조',scenes:[
+  {ch:'시작',s:{title:{h:'for문의 구조',lines:['같은 일을 여러 번 시키는 방법']}},lines:[['안녕하세요! 이번 시간에는 for문의 구조를 알아볼게요.']]},
+  {s:{code:'five',out:ANN},lines:[['화면에 "안녕"을 다섯 번 출력하려면,',null,'화면에 안녕을 다섯 번 출력하려면,'],['printf를 다섯 줄이나 써야 할까요?',null,'프린트에프를 다섯 줄이나 써야 할까요?'],['백 번이라면 백 줄을 써야 하고요.']]},
+  {s:{code:'for'},lines:[['이럴 때 쓰는 것이 for문이에요. 단 두 줄이면 돼요.',null,'이럴 때 쓰는 것이 포문이에요. 단 두 줄이면 돼요.'],['괄호 안을 잘 보세요. 세미콜론으로 나뉜 세 부분이 있어요.',{num:true}],['그리고 아래 줄이 반복할 본문이에요.',{num:true}]]},
+  {ch:'네 부분',s:{code:'for',num:true,hi:['init']},lines:[['① 초기식 i = 0',null,'첫 번째, 초기식. i에 0을 넣어요.'],['반복을 시작할 때 딱 한 번만 실행돼요. 출발점이에요.']]},
+  {s:{code:'for',num:true,hi:['cond']},lines:[['② 조건식 i < 5',null,'두 번째, 조건식. i가 5보다 작은지 검사해요.'],['본문을 실행하기 전에 매번 검사해요.'],['참이면 본문을 실행하고, 거짓이면 반복이 끝나요.']]},
+  {s:{code:'for',num:true,hi:['body']},lines:[['③ 본문: 반복할 문장이에요.',null,'세 번째, 본문. 반복할 문장이에요.'],['여기서는 "안녕"을 출력하는 printf예요.',null,'여기서는 안녕을 출력하는 프린트에프예요.']]},
+  {s:{code:'for',num:true,hi:['inc']},lines:[['④ 증감식 i++',null,'네 번째, 증감식. i 플러스 플러스.'],['본문을 실행한 다음에 i를 1 늘려요.'],['그리고 다시 ② 조건식으로 돌아가요.',null,'그리고 다시 조건식으로 돌아가요.']]},
+  {ch:'실행 순서',s:{code:'for',num:true,flow:true},lines:[['실행 순서를 그림으로 볼까요?'],
+   ['① 초기식',{fhi:['init'],hi:['init']},'1번, 초기식.'],['② 조건식',{fhi:['cond'],hi:['cond']},'2번, 조건식.'],['③ 본문',{fhi:['body'],hi:['body']},'3번, 본문.'],
+   ['④ 증감식, 그리고 다시 ② 조건식으로!',{fhi:['inc','loop'],hi:['inc']},'4번, 증감식. 그리고 다시 2번 조건식으로!'],
+   ['초기식은 처음 한 번만, ② ③ ④는 계속 돌아요.',{fhi:['cond','body','inc','loop'],hi:['cond','body','inc']},'초기식은 처음 한 번만 실행되고, 2번, 3번, 4번은 계속 돌아요.'],
+   ['조건식이 거짓이 되면 반복이 끝나요.',{fhi:['cond','end'],hi:['cond']}]]},
+  {ch:'따라가기',s:{code:'for',out:[]},lines:[['직접 따라가 볼게요.'],
+   ['초기식: i는 0에서 시작해요.',{hi:['init'],i:'0'},'초기식으로 i는 0에서 시작해요.'],
+   ['조건식: 0 < 5 → 참!',{hi:['cond'],cond:'0 < 5  → 참'},'0은 5보다 작으니까 참!'],
+   ['본문 실행: "안녕" 출력',{hi:['body'],out:ANN.slice(0,1)},'본문을 실행해서 안녕을 출력해요.'],
+   ['증감식: i++ 로 i는 1',{hi:['inc'],i:'1'},'증감식으로 i는 1이 돼요.']]},
+  {s:{code:'for',i:'1',out:ANN.slice(0,1)},lines:[['같은 순서로 계속 반복해요.'],
+   ['i = 1 → 1 < 5 참 → "안녕"',{hi:['body'],cond:'1 < 5  → 참',out:ANN.slice(0,2)},'i가 1일 때도 참, 안녕.'],
+   ['i = 2 → 2 < 5 참 → "안녕"',{i:'2',cond:'2 < 5  → 참',out:ANN.slice(0,3)},'2일 때도 참, 안녕.'],
+   ['i = 3 → 3 < 5 참 → "안녕"',{i:'3',cond:'3 < 5  → 참',out:ANN.slice(0,4)},'3일 때도 참, 안녕.'],
+   ['i = 4 → 4 < 5 참 → "안녕"',{i:'4',cond:'4 < 5  → 참',out:ANN},'4일 때도 참, 안녕.'],
+   ['i++ 로 i는 5가 돼요.',{hi:['inc'],i:'5'},'그리고 증감식으로 i는 5가 돼요.']]},
+  {s:{code:'for',i:'5',out:ANN},lines:[['이제 i는 5. 5 < 5 는?',{hi:['cond']},'이제 i는 5예요. 5는 5보다 작을까요?'],
+   ['거짓! 반복이 끝나요.',{hi:['cond'],cond:'5 < 5  → 거짓',condNo:true},'아니죠, 거짓! 그래서 반복이 끝나요.'],
+   ['"안녕"은 정확히 5번. i가 0, 1, 2, 3, 4일 때 본문을 실행했어요.',null,'안녕은 정확히 다섯 번. i가 0, 1, 2, 3, 4일 때 본문을 실행했어요.']]},
+  {ch:'주의할 점',s:{code:'for',i:'5',out:ANN,cond:'5 < 5  → 거짓',condNo:true},lines:[['주의할 점 두 가지!'],
+   ['① 반복이 끝난 뒤에도 i에는 5가 남아 있어요.',{iNote:'↑ 반복이 끝난 뒤 i = 5'},'첫째, 반복이 끝난 뒤에도 i에는 5가 남아 있어요.'],
+   ['조건을 처음으로 거짓으로 만든 값이에요.']]},
+  {s:{code:'for10',i:'10',out:[]},lines:[['② 조건이 처음부터 거짓이면 어떻게 될까요?',null,'둘째, 조건이 처음부터 거짓이면 어떻게 될까요?'],
+   ['i = 10 에서 시작하면 10 < 5 는 바로 거짓!',{hi:['cond'],cond:'10 < 5  → 거짓',condNo:true},'i가 10에서 시작하면, 10은 5보다 작지 않으니 바로 거짓이에요.'],
+   ['본문은 한 번도 실행되지 않아요.',{skip:true}]]},
+  {ch:'정리',s:{title:{h:'정리',lines:['n번 반복 → for (i = 0; i < n; i++)','① 초기식은 처음 한 번','② 조건식 → ③ 본문 → ④ 증감식 → 다시 ②','조건식이 거짓이 되면 끝']}},lines:[['정리할게요.'],
+   ['n번 반복하려면 for (i = 0; i < n; i++)',null,'n번 반복하려면, i는 0부터, i가 n보다 작을 동안, i 플러스 플러스.'],
+   ['초기식은 한 번, 그다음 조건식, 본문, 증감식이 반복돼요.'],['이제 게임에서 직접 해 보세요!']]}
+ ]}
+};
+/* 자막의 기호를 읽기 좋은 말로 */
+const vSpeak=t=>[[/[①②③④❌]/g,''],[/printf/g,'프린트에프'],[/for문/g,'포문'],[/while문/g,'와일문'],[/\bwhile\b/g,'와일'],[/\bfor\b/g,'포'],[/\bbreak\b/g,'브레이크'],[/\bcontinue\b/g,'컨티뉴'],[/\bsum\b/g,'썸'],[/\bcnt\b/g,'카운트'],[/\bjump\b/g,'점프'],[/Ctrl/g,'컨트롤'],
+ [/\+\+/g,' 플러스 플러스'],[/--/g,' 마이너스 마이너스'],[/\+=/g,' 플러스 이퀄 '],[/-=/g,' 마이너스 이퀄 '],[/\*=/g,' 곱하기 이퀄 '],[/==/g,' 같다 '],[/<=/g,' 작거나 같다 '],[/>=/g,' 크거나 같다 '],[/</g,' 작다 '],[/>/g,' 크다 '],[/%/g,' 나머지 '],[/×/g,' 곱하기 '],[/→/g,', '],[/["“”;{}()]/g,' ']]
+ .reduce((s,[a,b])=>s.replace(a,b),t);
+/* [[색:코드|이름표]] → 강조할 수 있는 코드 조각 (색: init cond body inc hot bad) */
+const vc=src=>src.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\[\[(\w+):(.*?)\|(.*?)\]\]/g,'<span data-p="$1" data-l="$3">$2</span>');
+Object.assign(VCODE,{
+ init2:vc('for ([[init:i = 2|① 초기식]]; [[cond:i < 10|② 조건식]]; [[inc:i += 2|④ 증감식]])\n    [[body:jump(i);|③ 본문]]'),
+ lt5:vc('for (i = 0; [[cond:i < 5|② 조건식]]; i++)\n    [[body:printf("%d ", i);|③ 본문]]'),
+ le5:vc('for (i = 0; [[cond:i <= 5|② 조건식]]; i++)\n    [[body:printf("%d ", i);|③ 본문]]'),
+ step3:vc('for (i = 0; [[cond:i <= 12|② 조건식]]; [[inc:i += 3|④ 증감식]])\n    [[body:printf("%d ", i);|③ 본문]]'),
+ step2x:vc('for (i = 1; [[cond:i <= 20|② 조건식]]; [[inc:i *= 2|④ 증감식]])\n    [[body:printf("%d ", i);|③ 본문]]'),
+ step0x:vc('for ([[bad:i = 0|0에서 출발?]]; i <= 20; [[inc:i *= 2|④ 증감식]])\n    printf("%d ", i);'),
+ down3:vc('for ([[init:i = 12|① 큰 수에서 출발]]; [[cond:i >= 0|② >= 로 바꾸기]]; [[inc:i -= 3|④ 줄이기]])\n    [[body:jump(i);|③ 본문]]'),
+ downbad:vc('for (i = 12; [[bad:i < 12|❌ 조건 방향]]; i -= 3)\n    jump(i);'),
+ sum5:vc('int i, [[init:sum = 0|준비: 0으로]];\nfor (i = 1; i <= 5; i++)\n    [[body:sum += i;|누적]]\n[[inc:printf("%d", sum);|끝나고 출력]]'),
+ cnt:vc('int i, [[init:cnt = 0|준비: 0으로]];\nfor (i = 1; i <= 10; i++)\n    if ([[cond:i % 3 == 0|조건]])\n        [[body:cnt++;|참이면 +1]]\nprintf("%d", cnt);'),
+ semi:vc('for (i = 0; [[cond:i < 3|② 조건식]]; i++)[[bad:;|빈 문장!]]\n    [[body:printf("%d ", i);|반복 밖!]]'),
+ nest:vc('for ([[init:i = 1; i <= 3; i++|바깥: 줄]]) {\n    for ([[cond:j = 1; j <= 4; j++|안쪽: 칸]])\n        [[body:printf("*");|별 찍기]]\n    [[inc:printf("\\n");|줄 바꿈]]\n}'),
+ tri:vc('for (i = 1; i <= 3; i++) {\n    for (j = 1; [[hot:j <= i|i가 들어감!]]; j++)\n        printf("*");\n    printf("\\n");\n}'),
+ wh:vc('int n = 1;\nwhile ([[cond:n < 50|조건]])\n    [[body:n *= 3;|본문]]\nprintf("%d", n);'),
+ whfor:vc('[[init:i = 0;|초기식]]\nwhile ([[cond:i < 5|조건식]]) {\n    [[body:printf("%d ", i);|본문]]\n    [[inc:i++;|증감식]]\n}'),
+ brk:vc('for (i = 1; i <= 8; i++) {\n    if (i == 5) [[bad:break;|반복 탈출!]]\n    printf("%d ", i);\n}\n[[inc:printf("끝");|다음 문장]]'),
+ wh1:vc('while ([[cond:1|항상 참]]) {\n    scanf("%d", &n);\n    if (n == 0) [[bad:break;|탈출]]\n    printf("%d ", n * 2);\n}'),
+ cont:vc('for (i = 1; i <= 8; [[inc:i++|④ 증감식]]) {\n    if (i % 3 == 0) [[hot:continue;|건너뛰기]]\n    [[body:printf("%d ", i);|③ 본문]]\n}'),
+ wcont:vc('int i = 0;\nwhile ([[cond:i < 3|조건 검사]]) {\n    if (i == 1) [[hot:continue;|조건 검사로 바로]]\n    printf("%d ", i);\n    [[bad:i++;|건너뛰어짐!]]\n}'),
+ inf1:vc('int i = 0;\nwhile ([[cond:i < 3|조건]]) {\n    printf("%d ", i);\n}   // i를 바꾸는 문장이 없어요'),
+ inf2:vc('for (i = 0; [[cond:i < 10|조건]]; [[bad:i--|방향 반대!]])\n    printf("%d ", i);')
+});
+const T13=(o)=>({n:13,...o});
+Object.assign(VIDEOS,{
+ init:{t:'초기식 — 출발점',scenes:[
+  {ch:'출발점',s:{title:{h:'초기식 — 출발점',lines:['i가 처음 가지는 값']}},lines:[['이번에는 for문의 첫 부분, 초기식을 알아볼게요.']]},
+  {s:{code:'init2',num:true,hi:['init'],track:T13({gem:[2,4,6,8]})},lines:[['초기식은 i가 처음 가지는 값이에요.'],
+   ['보석 로봇이 처음 밟는 칸이 바로 초기식의 값이죠.',{track:T13({gem:[2,4,6,8],at:2})}],
+   ['보석이 2, 4, 6, 8에 있으니 출발은 i = 2!',null,'보석이 2, 4, 6, 8에 있으니까, 출발은 i에 2를 넣으면 돼요.']]},
+  {ch:'따라가기',s:{code:'init2',track:T13({gem:[2,4,6,8]})},lines:[['i = 2에서 출발! 2 < 10 참 → 2번 칸 점프',{i:'2',hi:['body'],cond:'2 < 10  → 참',track:T13({gem:[2,4,6,8],lit:[2],at:2})},'i는 2에서 출발. 2는 10보다 작으니 참, 2번 칸으로 점프!'],
+   ['i += 2 로 i는 4 → 4번 칸 점프',{i:'4',hi:['inc'],cond:'4 < 10  → 참',track:T13({gem:[2,4,6,8],lit:[2,4],at:4})}],
+   ['같은 방식으로 6번, 8번 칸도 점프!',{i:'8',hi:['body'],cond:'8 < 10  → 참',track:T13({gem:[2,4,6,8],lit:[2,4,6,8],at:8})}],
+   ['i가 10이 되면 10 < 10 은 거짓. 끝!',{i:'10',hi:['cond'],cond:'10 < 10  → 거짓',condNo:true},'i가 10이 되면, 10은 10보다 작지 않으니 거짓. 끝!']]},
+  {ch:'주의할 점',s:{code:'init2',num:true,hi:['init'],i:'10',track:T13({gem:[2,4,6,8],lit:[2,4,6,8],at:8})},lines:[['초기식은 맨 처음 딱 한 번만 실행돼요.'],
+   ['반복할 때마다 i가 다시 2로 돌아가지 않아요.'],['만약 매번 2로 돌아간다면, 로봇은 영원히 2번 칸에만 있겠죠?']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['초기식 = 처음 밟을 칸','보석 2, 4, 6 … → i = 2','초기식은 처음 한 번만 실행']}},lines:[['정리하면, 초기식은 처음 밟을 칸이에요.'],['그리고 딱 한 번만 실행돼요.']]}
+ ]},
+ cond:{t:'조건식과 경계값',scenes:[
+  {ch:'조건식',s:{title:{h:'조건식과 경계값',lines:['< 와 <= 의 차이']}},lines:[['이번에는 조건식과 경계값을 알아볼게요.']]},
+  {s:{code:'lt5',num:true,hi:['cond']},lines:[['조건식이 참인 동안만 본문을 실행해요.'],['거짓이 되는 순간 반복이 끝나요.']]},
+  {ch:'< 와 <=',s:{code:'lt5',hi:['cond'],out:[],track:{n:7}},lines:[['i < 5 는 i가 5보다 작을 때만 참이에요.',null,'i가 5보다 작을 때만 참이에요.'],
+   ['그래서 0, 1, 2, 3, 4. 다섯 번 실행돼요.',{hi:['body'],out:['0 1 2 3 4'],i:'5',track:{n:7,lit:[0,1,2,3,4]}}],
+   ['5가 되면 5 < 5 는 거짓이니까요.',{hi:['cond'],cond:'5 < 5  → 거짓',condNo:true},'5가 되면, 5는 5보다 작지 않으니까요.'],
+   ['등호를 붙여서 i <= 5 로 쓰면?',{code:'le5',hi:['cond'],out:[],i:null,cond:null,condNo:false,track:{n:7}},'등호를 붙여서, i가 5보다 작거나 같다로 쓰면 어떨까요?'],
+   ['5 <= 5 도 참! 0부터 5까지 여섯 번 실행돼요.',{hi:['body'],out:['0 1 2 3 4 5'],cond:'5 <= 5  → 참',track:{n:7,lit:[0,1,2,3,4,5]}},'5는 5보다 작거나 같으니 참! 0부터 5까지, 여섯 번 실행돼요.'],
+   ['기호 하나 차이로 마지막 값 하나가 달라져요. 이것을 경계값이라고 해요.']]},
+  {ch:'공식',s:{title:{h:'n번 반복하기',lines:['for (i = 0; i < n; i++)','for (i = 1; i <= n; i++)','마지막 값 포함 → <=     빼려면 → <']}},lines:[['n번 반복하는 방법은 두 가지예요.'],
+   ['0부터 시작하면 < , 1부터 시작하면 <= 를 써요.',null,'0부터 시작하면 작다를, 1부터 시작하면 작거나 같다를 써요.'],
+   ['< 와 <= 를 헷갈리는 경계값 오류는 가장 흔한 실수예요.',null,'작다와 작거나 같다를 헷갈리는 경계값 오류는, 가장 흔한 실수예요.'],['반복이 끝나는 마지막 값을 꼭 확인하세요!']]}
+ ]},
+ step:{t:'증감식 바꾸기',scenes:[
+  {ch:'증감식',s:{title:{h:'증감식 바꾸기',lines:['i++  1씩 증가','i--  1씩 감소','i += 3  3씩 증가','i -= 2  2씩 감소','i *= 2  2배씩']}},lines:[['for문의 마지막 부분, 증감식은 i++ 만 있는 게 아니에요.'],
+   ['1씩 늘리는 i++, 1씩 줄이는 i--.'],['3씩 늘리는 i += 3, 2배씩 늘리는 i *= 2 처럼 다양하게 쓸 수 있어요.']]},
+  {ch:'3씩 건너뛰기',s:{code:'step3',num:true,hi:['inc'],track:T13({}),out:[]},lines:[['i += 3 이면 3칸씩 건너뛰어요.'],
+   ['0, 3, 6, 9, 12!',{hi:['body'],i:'12',out:['0 3 6 9 12'],track:T13({lit:[0,3,6,9,12],at:12})},'0, 3, 6, 9, 12!'],
+   ['i가 15가 되면 15 <= 12 는 거짓. 끝!',{hi:['cond'],i:'15',cond:'15 <= 12  → 거짓',condNo:true},'i가 15가 되면, 12보다 크니까 거짓. 끝!']]},
+  {ch:'2배씩',s:{code:'step2x',num:true,hi:['inc'],out:[]},lines:[['i *= 2 는 i를 2배씩 늘려요.'],
+   ['1, 2, 4, 8, 16.',{hi:['body'],i:'16',out:['1 2 4 8 16']}],
+   ['32가 되면 20보다 커서 끝!',{hi:['cond'],i:'32',cond:'32 <= 20  → 거짓',condNo:true}],
+   ['그런데 i = 0에서 시작하면 어떻게 될까요?',{code:'step0x',hi:['init'],i:'0',out:[],cond:null,condNo:false},'그런데, i가 0에서 시작하면 어떻게 될까요?'],
+   ['0에 2를 곱해도 0! 영원히 끝나지 않아요.',{hi:['inc'],out:['0 0 0 0 0 0 0 0 …'],cond:'0 <= 20  → 계속 참',condNo:true}]]},
+  {ch:'정리',s:{title:{h:'정리',lines:['증감식으로 건너뛰기·거꾸로·2배씩','증감 방향과 조건 방향을 맞추기']}},lines:[['증감식으로 건너뛰거나, 거꾸로 세거나, 2배씩 늘릴 수 있어요.'],
+   ['단, 증감 방향과 조건 방향이 맞아야 반복이 끝나요.'],['거꾸로 세기는 다음 영상에서 자세히 볼게요.']]}
+ ]},
+ down:{t:'거꾸로 세기',scenes:[
+  {ch:'세 가지 바꾸기',s:{title:{h:'거꾸로 세기',lines:['큰 수 → 작은 수']}},lines:[['이번에는 큰 수에서 작은 수로, 거꾸로 세어 볼게요.']]},
+  {s:{code:'down3',num:true},lines:[['거꾸로 세려면 세 가지를 모두 바꿔야 해요.'],
+   ['첫째, 큰 수에서 출발. i = 12',{hi:['init']},'첫째, 큰 수에서 출발해요. i에 12.'],
+   ['둘째, 줄이기. i -= 3',{hi:['inc']},'둘째, i 마이너스 이퀄 3으로 줄여요.'],
+   ['셋째, 조건식도 반대로. i >= 0',{hi:['cond']},'셋째, 조건식도 반대로. i가 0보다 크거나 같을 동안.']]},
+  {ch:'따라가기',s:{code:'down3',track:T13({gem:[0,3,6,9,12]})},lines:[['12에서 출발!',{i:'12',hi:['init'],track:T13({gem:[0,3,6,9,12],lit:[12],at:12})}],
+   ['9, 6, 3 …',{i:'3',hi:['body'],cond:'3 >= 0  → 참',track:T13({gem:[0,3,6,9,12],lit:[12,9,6,3],at:3})},'9, 6, 3.'],
+   ['그리고 0. 0 >= 0 도 참이라 0번 칸까지 가요.',{i:'0',cond:'0 >= 0  → 참',track:T13({gem:[0,3,6,9,12],lit:[12,9,6,3,0],at:0})},'그리고 0. 0은 0보다 크거나 같으니 참이라, 0번 칸까지 가요.'],
+   ['i가 -3이 되면 거짓. 끝!',{i:'-3',hi:['cond'],cond:'-3 >= 0  → 거짓',condNo:true},'i가 마이너스 3이 되면 거짓. 끝!']]},
+  {ch:'흔한 실수',s:{code:'downbad',num:true,hi:['bad'],i:'12'},lines:[['조건을 i < 12 로 그대로 두면 어떻게 될까요?',null,'만약 조건을, i가 12보다 작다로 그대로 두면 어떻게 될까요?'],
+   ['12 < 12 는 처음부터 거짓! 한 번도 실행되지 않아요.',{cond:'12 < 12  → 거짓',condNo:true},'12는 12보다 작지 않으니 처음부터 거짓! 한 번도 실행되지 않아요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['증가: i = 작은 수; i < 큰 수; i += k','감소: i = 큰 수; i >= 작은 수; i -= k']}},lines:[['늘릴 때는 작다, 줄일 때는 크다.',null,'늘릴 때는 작다, 줄일 때는 크다를 써요.'],['증감 방향과 조건 방향을 꼭 맞추세요!']]}
+ ]},
+ sum:{t:'누적 합 · 개수',scenes:[
+  {ch:'누적 합',s:{title:{h:'누적 합 · 개수 세기',lines:['반복하면서 쌓아 가기']}},lines:[['반복하면서 값을 쌓아 가는 누적 합과 개수 세기를 알아볼게요.']]},
+  {s:{code:'sum5',num:true},lines:[['1부터 5까지의 합을 구해 볼게요.'],
+   ['먼저 sum을 0으로 준비해요.',{hi:['init'],vars:{sum:'0'}}],
+   ['그리고 반복할 때마다 sum += i. sum에 i를 더해요.',{hi:['body']},'그리고 반복할 때마다, 썸에 i를 더해요.']]},
+  {ch:'따라가기',s:{code:'sum5',hi:['body'],vars:{i:'-',sum:'0'}},lines:[['i = 1 → sum = 0 + 1 = 1',{vars:{i:'1',sum:'1'}},'i가 1일 때, 썸은 0 더하기 1, 1.'],
+   ['i = 2 → sum = 1 + 2 = 3',{vars:{i:'2',sum:'3'}},'2일 때, 1 더하기 2, 3.'],['i = 3 → sum = 3 + 3 = 6',{vars:{i:'3',sum:'6'}},'3일 때, 6.'],
+   ['i = 4 → sum = 6 + 4 = 10',{vars:{i:'4',sum:'10'}},'4일 때, 10.'],['i = 5 → sum = 10 + 5 = 15',{vars:{i:'5',sum:'15'}},'5일 때, 15.'],
+   ['반복이 끝난 뒤 for 밖에서 한 번만 출력해요. 15!',{hi:['inc'],vars:{i:'6',sum:'15'},out:['15']},'반복이 끝난 뒤, 포문 밖에서 한 번만 출력해요. 15!']]},
+  {ch:'개수 세기',s:{code:'cnt',num:true},lines:[['개수를 셀 때는 cnt를 0으로 준비하고,',{hi:['init'],vars:{cnt:'0'}}],
+   ['조건이 참일 때만 cnt++ 해요.',{hi:['cond','body']},'조건이 참일 때만 카운트를 1 늘려요.'],
+   ['1부터 10까지 3의 배수는 3, 6, 9. 그래서 3!',{hi:['body'],vars:{cnt:'3'},out:['3']}]]},
+  {ch:'주의할 점',s:{code:'sum5',num:true,hi:['init'],vars:{sum:'0'}},lines:[['sum과 cnt는 반드시 0으로 초기화해야 해요.',null,'썸과 카운트는 반드시 0으로 초기화해야 해요.'],
+   ['초기화하지 않으면 쓰레기값에 더해져요.',{vars:{sum:'???'}}],['곱을 쌓을 때는 0이 아니라 1에서 시작해요.',{vars:{mul:'1'}},'곱을 쌓을 때는, 0이 아니라 1에서 시작해요.'],
+   ['그리고 printf를 for 안에 넣으면 중간 결과가 매번 출력돼요.',{hi:['inc'],vars:null}]]}
+ ]},
+ semi:{t:'for 뒤의 세미콜론',scenes:[
+  {ch:'함정',s:{title:{h:'for 뒤의 세미콜론',lines:['작은 ; 하나의 함정']}},lines:[['작은 세미콜론 하나가 만드는 함정을 알아볼게요.']]},
+  {s:{code:'semi'},lines:[['이 코드는 0 1 2를 출력할 것 같죠?',null,'이 코드는 0, 1, 2를 출력할 것 같죠?'],
+   ['그런데 괄호 뒤에 세미콜론이 붙어 있어요.',{num:true,hi:['bad']}],
+   ['세미콜론 하나는 아무것도 하지 않는 빈 문장이에요.',{num:true,hi:['bad']}],
+   ['그래서 for문은 이 빈 문장만 반복해요.',{num:true,hi:['bad','cond']}]]},
+  {ch:'실행해 보면',s:{code:'semi',num:true,out:[]},lines:[['i는 0, 1, 2를 지나는 동안 빈 문장만 실행하고,',{hi:['bad'],i:'2',cond:'2 < 3  → 참'}],
+   ['3이 되면 반복이 끝나요.',{hi:['cond'],i:'3',cond:'3 < 3  → 거짓',condNo:true}],
+   ['그다음에야 printf가 딱 한 번 실행돼서 3을 출력해요.',{hi:['body'],out:['3']}]]},
+  {ch:'주의할 점',s:{code:'semi',num:true,hi:['bad'],out:['3']},lines:[['들여쓰기는 컴퓨터가 보지 않아요.'],['보기에만 반복 안에 있는 것처럼 보일 뿐이에요.'],
+   ['컴파일 오류도 나지 않아서 찾기 어려워요.'],['for, while, if의 괄호 뒤에는 세미콜론을 붙이지 마세요!',null,'포, 와일, 이프의 괄호 뒤에는 세미콜론을 붙이지 마세요!']]}
+ ]},
+ nested:{t:'이중 for',scenes:[
+  {ch:'줄과 칸',s:{title:{h:'이중 for',lines:['바깥은 줄, 안쪽은 칸']}},lines:[['for 안에 for가 있는 이중 for를 알아볼게요.',null,'포 안에 포가 있는, 이중 포문을 알아볼게요.']]},
+  {s:{code:'nest',num:true},lines:[['바깥 for는 몇 번째 줄인지,',{hi:['init']},'바깥 포는 몇 번째 줄인지,'],['안쪽 for는 한 줄에 찍을 칸이에요.',{hi:['cond']},'안쪽 포는 한 줄에 찍을 칸이에요.'],
+   ['안쪽 for가 다 끝나면 줄을 바꿔요.',{hi:['inc']},'안쪽 포가 다 끝나면 줄을 바꿔요.']]},
+  {ch:'따라가기',s:{code:'nest',out:[]},lines:[['i = 1: 안쪽 j가 1, 2, 3, 4를 돌며 별 4개.',{hi:['body'],vars:{i:'1',j:'1~4'},out:['****']},'i가 1일 때, 안쪽 j가 1부터 4까지 돌며 별 4개.'],
+   ['줄 바꾸고 i = 2: 또 별 4개.',{vars:{i:'2',j:'1~4'},out:['****','****']},'줄을 바꾸고 i가 2일 때, 또 별 4개.'],
+   ['i = 3: 또 별 4개. 끝!',{vars:{i:'3',j:'1~4'},out:['****','****','****']},'i가 3일 때도 별 4개. 끝!'],
+   ['바깥이 한 번 돌 때마다 안쪽은 처음부터 끝까지 다 돌아요.',{hi:['init','cond']}],
+   ['그래서 별은 3 × 4 = 12개!',{note:'3줄 × 4칸 = 12'},'그래서 별은 3 곱하기 4, 12개!']]},
+  {ch:'삼각형',s:{code:'tri',num:true,hi:['hot'],out:[]},lines:[['안쪽 조건에 i를 넣으면 어떻게 될까요?'],
+   ['i가 1이면 1개, 2면 2개, 3이면 3개.',{out:['*','**','***']}],['계단 모양 삼각형이 돼요!']]},
+  {ch:'주의할 점',s:{code:'nest',num:true},lines:[['안쪽과 바깥 변수 이름은 꼭 다르게! i와 j처럼요.',{hi:['init','cond']}],
+   ['줄 바꿈 printf를 안쪽 for 안에 넣으면 별마다 줄이 바뀌어요.',{hi:['inc']},'줄 바꿈 프린트에프를 안쪽 포 안에 넣으면, 별마다 줄이 바뀌어요.']]}
+ ]},
+ while:{t:'while문',scenes:[
+  {ch:'while문',s:{title:{h:'while문',lines:['조건이 참인 동안 계속']}},lines:[['이번에는 while문을 알아볼게요.'],['while문은 조건이 참인 동안 계속 반복해요.',null,'와일문은 조건이 참인 동안 계속 반복해요.'],['몇 번 반복할지 미리 모를 때 편해요.']]},
+  {s:{code:'wh',num:true},lines:[['모양은 간단해요. 괄호 안에 조건,',{hi:['cond']}],['그리고 반복할 본문.',{hi:['body']}]]},
+  {ch:'따라가기',s:{code:'wh',vars:{n:'1'},out:[]},lines:[['n은 1. 1 < 50 참! n *= 3 으로 3',{hi:['body'],vars:{n:'3'},cond:'1 < 50  → 참'},'n은 1. 50보다 작으니 참! 3을 곱해서 3.'],
+   ['3 < 50 참 → 9',{vars:{n:'9'},cond:'3 < 50  → 참'},'3도 참, 9.'],['9 < 50 참 → 27',{vars:{n:'27'},cond:'9 < 50  → 참'},'9도 참, 27.'],['27 < 50 참 → 81',{vars:{n:'81'},cond:'27 < 50  → 참'},'27도 참, 81.'],
+   ['81 < 50 은 거짓! 반복을 빠져나와 81을 출력해요.',{hi:['cond'],cond:'81 < 50  → 거짓',condNo:true,out:['81']},'81은 50보다 크니까 거짓! 반복을 빠져나와 81을 출력해요.']]},
+  {ch:'for와 비교',s:{code:'whfor',num:true},lines:[['for문과 비교해 볼까요?'],['for의 초기식은 while 앞으로,',{hi:['init']},'포의 초기식은 와일 앞으로,'],
+   ['조건식은 괄호 안에,',{hi:['cond']}],['증감식은 본문 맨 끝으로 가요.',{hi:['inc']}],
+   ['주의! 본문에서 조건 변수를 바꾸지 않으면 무한 반복이 돼요.',{hi:['cond','inc']}]]}
+ ]},
+ break:{t:'break',scenes:[
+  {ch:'break',s:{title:{h:'break',lines:['반복문을 즉시 빠져나오기']}},lines:[['break는 반복문을 즉시, 완전히 빠져나와요.']]},
+  {s:{code:'brk',out:[]},lines:[['i = 1, 2, 3, 4는 그대로 출력돼요.',{i:'4',out:['1 2 3 4']},'i가 1, 2, 3, 4일 때는 그대로 출력돼요.'],
+   ['i가 5가 되면 5 == 5 참 → break!',{num:true,hi:['bad'],i:'5',cond:'5 == 5  → break!',condNo:true},'i가 5가 되면, 5는 5와 같으니 참. 브레이크!'],
+   ['반복문을 완전히 빠져나와서 다음 문장으로 가요.',{num:true,hi:['inc'],out:['1 2 3 4 끝']}],
+   ['5는 출력되지 않고, 6, 7, 8은 검사조차 하지 않아요.']]},
+  {ch:'언제 쓸까',s:{code:'wh1',num:true},lines:[['찾던 값을 찾아서 더 돌 필요가 없을 때 써요.'],
+   ['그리고 while (1) 처럼 항상 참인 반복과 짝으로 많이 써요.',{hi:['cond']},'그리고 와일 1처럼, 항상 참인 반복과 짝으로 많이 써요.'],
+   ['0을 입력하면 break로 끝나는 거죠.',{hi:['bad']},'0을 입력하면 브레이크로 끝나는 거죠.'],
+   ['이중 반복에서는 가장 가까운 안쪽 반복문 하나만 빠져나와요.']]}
+ ]},
+ continue:{t:'continue',scenes:[
+  {ch:'continue',s:{title:{h:'continue',lines:['이번 회차만 건너뛰기']}},lines:[['continue는 이번 회차의 나머지를 건너뛰고 다음 회차로 넘어가요.'],['break와 달리 반복을 끝내지는 않아요.']]},
+  {ch:'따라가기',s:{code:'cont',out:[]},lines:[['i = 1, 2는 출력.',{hi:['body'],i:'2',out:['1 2']},'i가 1, 2일 때는 출력.'],
+   ['i = 3은 3의 배수라 continue! 아래 printf를 건너뛰어요.',{num:true,hi:['hot'],i:'3',cond:'3 % 3 == 0  → continue',condNo:true},'i가 3일 때는 3의 배수라 컨티뉴! 아래 프린트에프를 건너뛰어요.'],
+   ['그리고 증감식 i++로 가서 다음 회차. 4, 5는 출력.',{num:true,hi:['inc'],i:'5',cond:null,out:['1 2 4 5']},'그리고 증감식으로 가서 다음 회차. 4, 5는 출력.'],
+   ['6도 건너뛰고, 7, 8 출력. 결과는 1 2 4 5 7 8!',{hi:['body'],i:'8',out:['1 2 4 5 7 8']},'6도 건너뛰고 7, 8 출력. 결과는 1, 2, 4, 5, 7, 8!']]},
+  {ch:'while에서 주의',s:{code:'wcont',num:true},lines:[['while에서는 주의해야 해요.',null,'와일에서는 주의해야 해요.'],
+   ['continue를 만나면 바로 조건 검사로 가요.',{hi:['hot','cond']},'컨티뉴를 만나면 바로 조건 검사로 가요.'],
+   ['i++가 continue 아래 있으면 건너뛰어져서,',{hi:['bad']},'i 플러스 플러스가 컨티뉴 아래 있으면 건너뛰어져서,'],
+   ['i는 영원히 1. 무한 반복이 돼요!',{hi:['bad'],i:'1',cond:'1 == 1  → continue',condNo:true,out:['0 (그리고 무한 반복…)']}]]}
+ ]},
+ inf:{t:'무한 반복',scenes:[
+  {ch:'무한 반복',s:{title:{h:'무한 반복',lines:['끝나지 않는 프로그램']}},lines:[['조건이 영원히 참이면 프로그램이 끝나지 않아요. 무한 반복이에요.'],['대표적인 원인 세 가지를 볼게요.']]},
+  {ch:'원인 1',s:{code:'inf1',num:true,hi:['cond'],i:'0',out:[]},lines:[['첫째, 조건 변수를 바꾸지 않을 때.'],
+   ['i가 계속 0이라 0 < 3이 영원히 참이에요.',{cond:'0 < 3  → 계속 참',condNo:true,out:['0 0 0 0 0 0 0 0 …']},'i가 계속 0이라, 0은 3보다 작다가 영원히 참이에요.']]},
+  {ch:'원인 2',s:{code:'inf2',num:true,out:[]},lines:[['둘째, 증감 방향이 틀릴 때.',{hi:['bad']}],
+   ['i는 줄어드는데 조건은 i < 10.',{hi:['bad','cond']},'i는 줄어드는데 조건은 i가 10보다 작다예요.'],
+   ['0, -1, -2 … 영원히 10보다 작아요!',{i:'-3',out:['0 -1 -2 -3 …'],cond:'-3 < 10  → 계속 참',condNo:true},'0, 마이너스 1, 마이너스 2. 영원히 10보다 작아요!']]},
+  {ch:'원인 3',s:{code:'wcont',num:true},lines:[['셋째, while에서 continue가 증가식을 건너뛸 때.',{hi:['hot','bad']},'셋째, 와일에서 컨티뉴가 증가식을 건너뛸 때.'],
+   ['i가 1에서 바뀌지 않아 같은 검사만 무한히 반복해요.',{i:'1',cond:'1 == 1  → continue',condNo:true}]]},
+  {ch:'대처',s:{title:{h:'멈추고 고치기',lines:['실행 창에서 Ctrl + C 로 멈추기','반복마다 조건이 "끝"을 향해 가는지 확인']}},lines:[['프로그램이 멈추지 않으면 실행 창에서 Ctrl + C를 눌러 멈춰요.',null,'프로그램이 멈추지 않으면, 실행 창에서 컨트롤 C를 눌러 멈춰요.'],
+   ['그리고 반복할 때마다 조건이 끝을 향해 가고 있는지 확인하는 습관을 들이세요.']]}
+ ]}
+});
+const V={key:null,flat:[],pos:0,playing:false,tok:0,rate:1,mute:false,timer:null,voice:null};
+const vid=$('vid');
+const vEst=l=>Math.max(1.5,(l[2]||l[0]).length*.115+.5);
+const vFmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function vLen(v){let t=0;for(const sc of v.scenes)for(const l of sc.lines)t+=vEst(l);return '('+(t>=60?Math.floor(t/60)+'분 ':'')+(Math.round(t%60)?Math.round(t%60)+'초':'')+')'}
+function vPickVoice(){
+  if(!('speechSynthesis' in window))return null;
+  const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));
+  return vs.find(v=>/Natural|Online/i.test(v.name))||vs.find(v=>/Google/i.test(v.name))||vs[0]||null;
+}
+if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',()=>{V.voice=vPickVoice();vNoteUpd()});
+function vNoteUpd(){$('vNote').textContent=V.mute?'🔇 소리 끔: 자막으로 진행해요':V.voice?'':'이 브라우저에 한국어 음성이 없어서 자막으로 진행해요'}
+function vOpen(k){
+  const v=VIDEOS[k];V.key=k;V.flat=[];
+  v.scenes.forEach((sc,si)=>sc.lines.forEach((l,li)=>V.flat.push({si,li,l})));
+  $('vT').textContent='🎬 '+v.t;V.voice=vPickVoice();vNoteUpd();
+  const tot=V.flat.reduce((a,f)=>a+vEst(f.l),0);
+  $('vProg').querySelectorAll('u').forEach(u=>u.remove());
+  let acc=0;const chs=[];
+  V.flat.forEach((f,n)=>{if(f.li===0&&v.scenes[f.si].ch){chs.push([v.scenes[f.si].ch,n]);if(n){const u=mk('u');u.style.left=(acc/tot*100)+'%';$('vProg').append(u)}}acc+=vEst(f.l)});
+  $('vChap').replaceChildren(...chs.map(([c,n])=>{const b=mk('button',c);b.dataset.n=n;b.addEventListener('click',()=>vGo(n,true));return b}));
+  vid.hidden=false;vGo(0,true);
+}
+function vClose(){vStop();vid.hidden=true}
+function vStop(){V.tok++;V.playing=false;clearTimeout(V.timer);if('speechSynthesis' in window)speechSynthesis.cancel();$('vProf').classList.remove('talk');$('vPP').textContent='▶'}
+function vState(n){
+  const f=V.flat[n],sc=VIDEOS[V.key].scenes[f.si];
+  const st={title:null,code:null,hi:[],num:false,flow:false,fhi:[],i:null,vars:null,track:null,note:null,iNote:null,cond:null,condNo:false,out:null,skip:false,...sc.s};
+  for(let k=0;k<=f.li;k++)if(sc.lines[k][1])Object.assign(st,sc.lines[k][1]);
+  return st;
+}
+let vPrevI=null;
+function vDraw(n){
+  const st=vState(n),f=V.flat[n],sc=VIDEOS[V.key].scenes;
+  let ch='';for(let k=f.si;k>=0;k--)if(sc[k].ch){ch=sc[k].ch;break}
+  $('vCh').textContent=ch;
+  $('vChap').querySelectorAll('button').forEach((b,j,all)=>{const nx=all[j+1];b.classList.toggle('on',n>=+b.dataset.n&&(!nx||n<+nx.dataset.n))});
+  $('vTitle').hidden=!st.title;$('vBoard').hidden=!!st.title;
+  if(st.title)$('vTitle').replaceChildren(mk('h2',st.title.h),...st.title.lines.map(t=>mk('p',t)));
+  const c=$('vCode');if(c.dataset.k!==st.code){c.innerHTML=VCODE[st.code]||'';c.dataset.k=st.code}
+  c.classList.toggle('num',st.num);
+  if(c.dataset.fit!==st.code+st.num){c.dataset.fit=st.code+st.num;c.style.fontSize='';let fs=parseFloat(getComputedStyle(c).fontSize);while(c.scrollWidth>c.clientWidth+1&&fs>11){fs-=1;c.style.fontSize=fs+'px'}}
+  c.querySelectorAll('[data-p]').forEach(s=>{s.classList.toggle('on',st.hi.includes(s.dataset.p));s.classList.toggle('skip',st.skip&&s.dataset.p==='body')});
+  $('vFlow').style.display=st.flow?'':'none';
+  $('vFlow').querySelectorAll('g').forEach(g=>g.classList.toggle('on',st.fhi.includes(g.getAttribute('class').split(' ')[0])));
+  const vars=st.vars||(st.i!=null?{i:st.i}:{}),prevV=vPrevI||{};
+  $('vVars').replaceChildren(...Object.entries(vars).map(([k,v])=>{const b=mk('div',k+' = '+v,'vi');if(prevV[k]!==v){b.classList.add('bump');setTimeout(()=>b.classList.remove('bump'),260)}return b}));vPrevI=vars;
+  const tr=st.track,tk=$('vTrack');tk.hidden=!tr;
+  if(tr)tk.replaceChildren(...Array.from({length:tr.n},(_,k)=>{const c=mk('span',null,(tr.lit||[]).includes(k)?'lit':'');if(tr.at===k)c.classList.add('at');c.append(mk('i',tr.at===k?'🤖':(tr.gem||[]).includes(k)?'💎':''),String(k));return c}));
+  const nt=st.note||st.iNote;$('vINote').hidden=!nt;$('vINote').textContent=nt||'';
+  $('vCond').hidden=!st.cond;$('vCond').textContent=st.cond||'';$('vCond').classList.toggle('no',st.condNo);
+  $('vOut').hidden=!st.out;$('vOut').textContent=(st.out||[]).join('\n');
+  $('vSub').textContent=f.l[0];
+  const tot=V.flat.reduce((a,x)=>a+vEst(x.l),0),done=V.flat.slice(0,n).reduce((a,x)=>a+vEst(x.l),0);
+  $('vFill').style.width=(done/tot*100)+'%';$('vTm').textContent=vFmt(done/V.rate)+' / '+vFmt(tot/V.rate);
+}
+function vGo(n,play){vStop();V.pos=Math.max(0,Math.min(V.flat.length-1,n));$('vBig').hidden=true;vDraw(V.pos);if(play)vPlay()}
+function vPlay(){
+  if(V.pos>=V.flat.length){vGo(0,true);return}
+  V.playing=true;$('vPP').textContent='⏸';$('vBig').hidden=true;vSay();
+}
+function vSay(){
+  const tok=++V.tok,f=V.flat[V.pos];vDraw(V.pos);$('vProf').classList.add('talk');
+  let fired=false;const done=()=>{if(fired||tok!==V.tok)return;fired=true;clearTimeout(V.timer);$('vProf').classList.remove('talk');
+    V.timer=setTimeout(()=>{if(tok!==V.tok)return;V.pos++;if(V.pos<V.flat.length)vSay();else vEnd()},450/V.rate)};
+  const est=vEst(f.l)*1000/V.rate;
+  if(!V.mute&&V.voice){
+    const u=new SpeechSynthesisUtterance(vSpeak(f.l[2]||f.l[0]));u.lang='ko-KR';u.voice=V.voice;u.rate=V.rate;
+    u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);
+    V.timer=setTimeout(done,est*2.2+3000);
+  }else V.timer=setTimeout(done,est);
+}
+function vEnd(){vStop();V.pos=V.flat.length;$('vFill').style.width='100%';const b=$('vBig');b.replaceChildren(mk('span','↺'),'다시 보기');b.hidden=false}
+function vToggle(){if(V.playing)vStop();else vPlay()}
+$('vX').addEventListener('click',vClose);
+$('vPP').addEventListener('click',vToggle);
+$('vScr').addEventListener('click',vToggle);
+$('vPrev').addEventListener('click',()=>{const f=V.flat[Math.min(V.pos,V.flat.length-1)];let n=V.flat.findIndex(x=>x.si===f.si);if(n===V.pos&&f.li===0)n=V.flat.findIndex(x=>x.si===Math.max(0,f.si-1));vGo(n,true)});
+$('vNextS').addEventListener('click',()=>{const f=V.flat[Math.min(V.pos,V.flat.length-1)];const n=V.flat.findIndex(x=>x.si===f.si+1);if(n>=0)vGo(n,true);else vEnd()});
+$('vMute').addEventListener('click',()=>{V.mute=!V.mute;$('vMute').textContent=V.mute?'🔇 소리 끔':'🔊 소리';vNoteUpd();if(V.playing)vGo(V.pos,true)});
+$('vRate').addEventListener('click',()=>{V.rate=V.rate===1?1.25:V.rate===1.25?.85:1;$('vRate').textContent='속도 '+V.rate+'×';vDraw(Math.min(V.pos,V.flat.length-1));if(V.playing)vGo(V.pos,true)});
+$('vProg').addEventListener('click',e=>{const r=$('vProg').getBoundingClientRect(),t=(e.clientX-r.left)/r.width*V.flat.reduce((a,x)=>a+vEst(x.l),0);let acc=0,n=0;for(;n<V.flat.length-1;n++){acc+=vEst(V.flat[n].l);if(acc>t)break}vGo(n,true)});
+function afterAnswer(ok,ans,ex,k,logCode){
+  S.busy=false;grade(ok);addLog(logCode,ok,'→ '+ans.replace(/\n/g,' / '));
+  const last=S.i===MODES[S.mode].data.length-1,card=DET[k],body=[];
+  if(!ok)body.push('정답은 ',mk('span',ans,'v'),' 이에요. ');body.push(mk('br'),ex);
+  showNote({c:ok?'var(--yes)':'var(--no)',head:ok?'정답!':'아쉬워요!',body,hint:last?'':'다 읽었으면 다음 문제로 넘어가세요.',
+    btn:last?'결과 보기 ▶':'다음 ▶',more:[card.t+' 자세히',()=>showDetail(card)],next:()=>{note.hidden=true;if(last)finish();else{S.i++;render()}}});
+}
+function finish(){
+  S.run=false;const M=MODES[S.mode],n=M.data.length,pct=Math.round(S.right/n*100),st=pct>=90?3:pct>=60?2:1;
+  showNote({c:'var(--int)',head:M.name+' 완료! '+'★'.repeat(st)+'☆'.repeat(3-st),
+    body:['점수 '+S.score+'점 · '+n+'문제 중 '+S.right+'개 정답 ('+pct+'%). 오른쪽 개념 카드를 누르면 자세한 설명이 나와요. 최근 기록에서 틀린 문제도 다시 확인해 보세요.'],
+    btn:'처음부터 다시 ▶',next:()=>{note.hidden=true;start()}});
+}
+
+/* ---------- 1 ---------- */
+function forEvents(q){
+  const ev=[],v=Object.assign({},q.vars||{});let i=q.init,g=0;
+  ev.push({ph:0,hl:'for',i,msg:'① 초기식: i = '+i});
+  while(g++<60){
+    const ok=q.cond(i);ev.push({ph:1,hl:'for',i,msg:'② 조건식: '+q.ct(i)+' → '+(ok?'참':'거짓, 반복 끝'),end:!ok});if(!ok)break;
+    if(q.semi)ev.push({ph:2,hl:'for',i,msg:'③ 본문: ; (빈 문장, 아무것도 안 함)'});
+    else{const out=q.body(i,v);ev.push({ph:2,hl:'body',i,out,lit:out!==null,vars:Object.assign({},v),msg:'③ 본문 실행'+(out?': printf → '+out.trim():out===''?': cnt++':'')})}
+    const ni=q.step(i);ev.push({ph:3,hl:'for',i:ni,msg:'④ 증감식: i = '+ni});i=ni;
+  }
+  if(q.after)ev.push({ph:-1,hl:'after',i,out:q.after(i,v),msg:'반복이 끝난 뒤 다음 문장 실행'});
+  return ev;
+}
+function forAnswer(q){return forEvents(q).filter(e=>e.out).map(e=>e.out).join('').trim()||'(출력 없음)'}
+function renderFor(){
+  const q=FOR[S.i];renderCode($('fCode'),q.code);
+  const ev=forEvents(q),is=ev.map(e=>e.i),lo=Math.min(...is),hi=Math.max(...is);
+  const nl=$('nl');nl.replaceChildren();for(let x=lo;x<=hi;x++){const t=mk('div',String(x),'tile');t.dataset.n=x;nl.append(t)}
+  const bot=mk('div',null,'bot');bot.id='bot';bot.append(mk('i'));nl.append(bot);
+  $('fVars').replaceChildren(mk('span','i = ?'),...Object.keys(q.vars||{}).map(k=>mk('span',k+' = '+q.vars[k])));
+  $('fCon').textContent='출력: ';$('fMsg').textContent='로봇이 변수 i의 값을 따라 징검다리를 건너요.';
+  $('phase').querySelectorAll('span').forEach(s=>s.classList.remove('on'));
+  choices($('fCh'),q.ch,pickFor);
+}
+function botTo(n){const nl=$('nl'),t=nl.querySelector(`.tile[data-n="${n}"]`),b=$('bot');if(!t)return;const r=nl.getBoundingClientRect(),tr=t.getBoundingClientRect();b.style.transform=`translate(${tr.left-r.left+2}px,${tr.top-r.top-34}px)`;t.classList.add('v')}
+async function pickFor(c){
+  if(S.busy||!S.run||!det.hidden)return;S.busy=true;const tok=++S.tok,q=FOR[S.i],ans=forAnswer(q),ok=c===ans;markChoices($('fCh'),ans,c);
+  const ev=forEvents(q),d=ev.length>40?170:430;let out='';
+  for(const e of ev){
+    hl($('fCode'),e.hl);$('phase').querySelectorAll('span').forEach((s,k)=>s.classList.toggle('on',k===e.ph));$('fMsg').textContent=e.msg;
+    botTo(e.i);const vs=[mk('span','i = '+e.i)];if(e.vars)for(const k in e.vars)vs.push(mk('span',k+' = '+e.vars[k]));if(e.vars||!q.vars)$('fVars').replaceChildren(...vs);else $('fVars').firstChild.textContent='i = '+e.i;
+    if(e.lit)$('nl').querySelector(`.tile[data-n="${e.i}"]`)?.classList.add('lit');
+    if(e.out){out+=e.out;$('fCon').textContent='출력: '+out}
+    await sleep(d);if(tok!==S.tok)return;
+  }
+  if(!out)$('fCon').textContent='출력: (출력 없음)';
+  afterAnswer(ok,ans,q.ex,q.k,q.code[1][0]);
+}
+
+/* ---------- 2 ---------- */
+function nestOut(q){return q.fin||q.I.map(i=>q.J(i).map(j=>q.tok(i,j)).join(q.code[2].includes('%d ')?' ':'')).join('\n')}
+function renderNest(){
+  const q=NEST[S.i];renderCode($('nCode2'),q.code.map((t,k)=>[t,'l'+k]));
+  const g=$('grid');g.replaceChildren();const cols=Math.max(...q.I.map(i=>q.J(i).length?Math.max(...q.J(i)):0))-Math.min(...q.I.map(i=>q.J(i).length?Math.min(...q.J(i)):99))+1;
+  const j0=Math.min(...q.I.map(i=>Math.min(...q.J(i))));
+  q.I.forEach(i=>{const row=mk('div',null,'grow');row.dataset.i=i;row.append(mk('span','i = '+i,'rl'));for(let c=0;c<cols;c++){const cl=mk('div',null,'cell');cl.dataset.j=j0+c;row.append(cl)}g.append(row)});
+  $('gVars').replaceChildren(mk('span','i = ?'),mk('span','j = ?'));$('gMsg').textContent='바깥 for는 줄, 안쪽 for는 칸을 만들어요.';
+  $('gCon').hidden=!q.fin;$('gCon').textContent='출력: ';
+  choices($('gCh'),q.ch,pickNest);
+}
+async function pickNest(c){
+  if(S.busy||!S.run||!det.hidden)return;S.busy=true;const tok=++S.tok,q=NEST[S.i],ans=nestOut(q),ok=c===ans;markChoices($('gCh'),ans,c);
+  const total=q.I.reduce((n,i)=>n+q.J(i).length,0),d=Math.max(140,Math.min(360,3600/total));
+  for(const i of q.I){
+    const row=$('grid').querySelector(`.grow[data-i="${i}"]`);$('grid').querySelectorAll('.grow').forEach(r=>r.classList.toggle('now',r===row));
+    hl($('nCode2'),'l0');$('gMsg').textContent='바깥 for: i = '+i+' → 이번 줄 시작';$('gVars').replaceChildren(mk('span','i = '+i),mk('span','j = ?'));await sleep(d+150);if(tok!==S.tok)return;
+    for(const j of q.J(i)){
+      hl($('nCode2'),'l2');$('gVars').replaceChildren(mk('span','i = '+i),mk('span','j = '+j));$('gMsg').textContent='안쪽 for: j = '+j+' → '+(q.fin?'cnt++':'printf');
+      const cl=row.querySelector(`.cell[data-j="${j}"]`);if(cl){cl.textContent=q.tok(i,j);cl.classList.add('on')}
+      await sleep(d);if(tok!==S.tok)return;
+    }
+    if(!q.fin){hl($('nCode2'),'l3');$('gMsg').textContent='안쪽 for 끝 → printf("\\n") 줄 바꿈';await sleep(d);if(tok!==S.tok)return}
+  }
+  if(q.fin){hl($('nCode2'),'l4');$('gCon').textContent='출력: '+q.fin;$('gMsg').textContent='반복이 모두 끝난 뒤 cnt 출력';await sleep(400)}
+  $('grid').querySelectorAll('.grow').forEach(r=>r.classList.remove('now'));
+  afterAnswer(ok,ans,q.ex,q.k,q.code[1].trim());
+}
+
+/* ---------- 3 ---------- */
+function beltAnswer(q){return q.ans||q.run().filter(e=>e.out).map(e=>e.out).join('').trim()||'(출력 없음)'}
+function renderBelt(){
+  const q=BELT[S.i];renderCode($('bCode'),q.code);
+  $('item').textContent='대기 중';$('lamp').className='lamp';$('lamp').textContent='반복 실행 대기';$('binP').replaceChildren();$('binS').replaceChildren();$('bCon').textContent='출력: ';
+  $('bMsg').textContent='값이 검사대를 지나며 출력, 건너뛰기(continue), 탈출(break)로 나뉘어요.';
+  choices($('bCh'),q.ch,pickBelt);
+}
+async function pickBelt(c){
+  if(S.busy||!S.run||!det.hidden)return;S.busy=true;const tok=++S.tok,q=BELT[S.i],ans=beltAnswer(q),ok=c===ans;markChoices($('bCh'),ans,c);
+  let out='';const item=$('item'),lamp=$('lamp');
+  for(const e of q.run()){
+    hl($('bCode'),e.hl);item.textContent=e.item||item.textContent;item.classList.remove('go');void item.offsetWidth;item.classList.add('go');
+    lamp.className='lamp'+(e.kind==='stop'||e.kind==='inf'?' stop':e.kind==='end'?' end':'');lamp.textContent=e.lamp||(e.kind==='print'?'printf 실행':'');
+    if(e.kind==='print')$('binP').append(mk('span',(e.item||'').replace(/^.*= /,''),'chip'));
+    if(e.kind==='skip')$('binS').append(mk('span',(e.item||'').replace(/^.*= /,''),'chip'));
+    if(e.out){out+=e.out;$('bCon').textContent='출력: '+out}
+    if(e.kind==='inf'){$('bCon').textContent='출력: '+out+'…(멈추지 않음)';shake()}
+    $('bMsg').textContent=e.kind==='skip'?'continue: 아래 문장을 건너뛰고 다음 회차로':e.kind==='stop'?'break: 반복문을 완전히 빠져나감':e.kind==='end'?'조건이 거짓이 되어 반복이 자연스럽게 끝남':e.kind==='inf'?'조건이 영원히 참 → 무한 반복':'한 번 반복할 때마다 값을 검사해요';
+    await sleep(620);if(tok!==S.tok)return;
+  }
+  afterAnswer(ok,ans,q.ex,q.k,q.code.find(l=>l[1]==='w')[0]);
+}
+
+/* ---------- 보석 로봇 (for를 직접 조립) ---------- */
+const GEM=[
+ {name:'첫 점프',goal:'💎 보석 5개를 모두 모으세요. 🔥 밟으면 실패!',gems:[0,1,2,3,4],traps:[5,8],cfg:{A:0,op:'<',B:3,uop:'+=',C:1},edit:['B'],pp:true,det:'cond',
+  hint:'i < □ 의 □는 "여기서 멈춰!" 하는 값이에요. 그 칸은 밟지 않아요.',
+  win:'i < 5 는 i가 0, 1, 2, 3, 4일 때 참이에요. i가 5가 되는 순간 거짓이라 5번 칸(함정)은 밟지 않아요.'},
+ {name:'두 칸씩',goal:'💎 짝수 칸 보석 4개! 🔥 함정을 피하세요',gems:[2,4,6,8],traps:[0,3,5,7,9],cfg:{A:0,op:'<',B:10,uop:'+=',C:1},edit:['A','C'],det:'step',
+  hint:'첫 보석이 몇 번 칸인지(초기식), 보석 사이가 몇 칸인지(증감식) 보세요.',
+  win:'i = 2에서 출발해 i += 2로 두 칸씩: 2 4 6 8. i가 10이 되면 10 < 10이 거짓이라 끝나요.'},
+ {name:'세 칸씩',goal:'💎 3·6·9·12번 보석 — 세 곳을 다 정해요',gems:[3,6,9,12],traps:[0,4,8,11],cfg:{A:0,op:'<=',B:5,uop:'+=',C:1},edit:['A','B','C'],det:'step',
+  hint:'출발 칸, 보폭, 멈출 곳 세 가지를 정하세요. 12번 칸 다음은 낭떠러지예요!',
+  win:'i = 3; i <= 12; i += 3 → 3 6 9 12. 다음 값 15에서 조건이 거짓이라 멈춰요. □에는 12, 13, 14 모두 정답이에요.'},
+ {name:'경계선',goal:'💎 1·4·7·10번 보석 — 조건 기호만 바꿀 수 있어요',gems:[1,4,7,10],traps:[0,2,5,8,11],cfg:{A:1,op:'<',B:10,uop:'+=',C:3},edit:['op'],ops:['<','<=','>','>='],det:'cond',
+  hint:'i가 10일 때도 조건식이 참이어야 10번 칸 보석을 먹어요.',
+  win:'i <= 10 이면 i가 10일 때도 참이라 마지막 보석까지 먹어요. i < 10 이면 10에서 멈춰 하나를 놓쳐요.'},
+ {name:'거꾸로',goal:'💎 12·9·6·3·0번 보석 — 큰 수부터 내려와요',gems:[0,3,6,9,12],traps:[2,5,8,11],cfg:{A:0,op:'>=',B:0,uop:'-=',C:1},edit:['A','B','C'],det:'down',
+  hint:'-= 는 i를 줄여요. 가장 큰 보석에서 출발하세요. 0번 보석도 먹으려면 i가 0일 때 조건이 참이어야 해요.',
+  win:'i = 12; i >= 0; i -= 3 → 12 9 6 3 0. i가 -3이 되면 -3 >= 0이 거짓이라 끝나요.'},
+ {name:'버그 잡기',goal:'🐞 0~4번 보석을 먹으려던 코드에 버그가 있어요. 수상한 곳을 눌러 고치세요',gems:[0,1,2,3,4],traps:[5],cfg:{A:0,op:'<',B:5,uop:'+=',C:1,semi:true},edit:[],pp:true,bug:true,det:'semi',
+  hint:'for ( … ) 줄의 맨 끝을 보세요. 그 기호 하나가 반복의 본문을 "빈 문장"으로 바꿔요.',
+  win:'for 뒤의 ; 를 지우니 { jump(i); } 가 진짜 본문이 됐어요. 0 1 2 3 4 다섯 번 점프!'},
+ {name:'보스: 홀수 보석',goal:'👑 5·7·9·11번 보석! 모든 부분을 바꿀 수 있어요',gems:[5,7,9,11],traps:[0,3,6,8,10,12],cfg:{A:0,op:'<',B:1,uop:'+=',C:1},edit:['A','op','B','uop','C'],ops:['<','<=','>','>='],det:'for',
+  hint:'출발(초기식) → 언제까지(조건식) → 몇 칸씩(증감식). 거꾸로 내려가는 방법도 있어요!',
+  win:'정답은 여러 개예요. 예) i = 5; i < 12; i += 2  또는  i = 11; i >= 5; i -= 2'}
+];
+MODES.gem.data=GEM;
+const GRANGE={A:[0,12],B:[0,15],C:[0,6]},GMAXH=5;
+const G={hearts:GMAXH,stars:[],fails:0,cfg:null,fast:false};
+const gst=()=>GEM[S.i];
+const GX=t=>((t+2.5)/17*100);
+const gdur=ms=>G.fast?ms*.45:ms;
+const gesc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function gemReset(){G.hearts=GMAXH;G.stars=[];G.fails=0}
+function gemTest(c,v){return {'<':v<c.B,'<=':v<=c.B,'>':v>c.B,'>=':v>=c.B}[c.op]}
+function gemSim(stg,c){
+  const ev=[],got=new Set(),path=[];let i=c.A,jumps=0;
+  ev.push({k:'init',i});
+  const land=v=>{jumps++;path.push(v);let hit=null;
+    if(v<0||v>12)hit='off';else if(stg.traps.includes(v))hit='trap';
+    else if(stg.gems.includes(v)){hit=got.has(v)?'again':'gem';got.add(v)}
+    ev.push({k:'jump',i:v,hit});return hit};
+  const fin=res=>({ev,res,got,path,endI:i,jumps});
+  const step=v=>c.uop==='+='?v+c.C:v-c.C;
+  if(c.semi){
+    let n=0;
+    while(true){const ok=gemTest(c,i);ev.push({k:'cond',i,ok});if(!ok)break;if(++n>30)return fin('inf');i=step(i);ev.push({k:'upd',i,quiet:true})}
+    ev.push({k:'after'});const h=land(i);if(h==='trap'||h==='off')return fin(h);
+  }else{
+    while(true){
+      const ok=gemTest(c,i);ev.push({k:'cond',i,ok});if(!ok)break;
+      const h=land(i);if(h==='trap'||h==='off')return fin(h);
+      if((c.C===0&&jumps>=5)||jumps>40)return fin('inf');
+      i=step(i);ev.push({k:'upd',i});
+    }
+  }
+  if(!jumps)return fin('none');
+  return fin(stg.gems.every(g=>got.has(g))?'win':'miss');
+}
+function gemBuild(){
+  const tr=$('gTrack'),s=gst();tr.querySelectorAll('.gtile,.gpad,.gvoid').forEach(e=>e.remove());
+  const pad=mk('div','출발','gpad');pad.style.left=GX(-1.6)+'%';tr.append(pad);
+  for(let t=0;t<=12;t++){
+    const d=mk('div',null,'gtile'+(s.traps.includes(t)?' trap':''));d.style.left=GX(t)+'%';d.dataset.t=t;
+    d.append(mk('span',String(t),'gn'));
+    if(s.gems.includes(t))d.append(mk('span','💎','gitem gem'));
+    if(s.traps.includes(t))d.append(mk('span','🔥','gitem fire'));
+    tr.append(d);
+  }
+  const v=mk('div','낭떠러지','gvoid');v.style.left=GX(13.8)+'%';tr.append(v);
+  gemHome();
+}
+function gemHome(){
+  const r=$('gRobot');r.getAnimations().forEach(a=>a.cancel());r.className='grobot';r.style.transition='none';r.style.left=GX(-1.6)+'%';void r.offsetWidth;r.style.transition='';
+  $('gTrack').querySelectorAll('.gzz').forEach(e=>e.remove());
+  $('gTrack').querySelectorAll('.gtile').forEach(t=>t.classList.remove('hit'));
+  $('gTrack').querySelectorAll('.gitem').forEach(e=>e.classList.remove('got','big'));
+  $('gGc').textContent='0/'+gst().gems.length;$('gIval').textContent='?';
+  gemPhase(0);gemBub('숫자를 맞추고 ▶ 실행을 누르세요','');
+}
+function gemPhase(p){$('gPhases').querySelectorAll('.gph').forEach(b=>b.classList.toggle('on',+b.dataset.p===p))}
+function gemBub(t,c){const b=$('gBub');b.textContent=t;b.className='gbub'+(c?' '+c:'')}
+function gemDial(k){
+  if(!gst().edit.includes(k))return `<span class="glock">${G.cfg[k]}</span>`;
+  return `<span class="gdial"><button data-k="${k}" data-d="1" aria-label="${k} 올리기">▲</button><b>${G.cfg[k]}</b><button data-k="${k}" data-d="-1" aria-label="${k} 내리기">▼</button></span>`;
+}
+function gemOp(k){
+  const v=G.cfg[k];
+  if(!gst().edit.includes(k))return `<span class="glock">${gesc(v)}</span>`;
+  return `<button class="gopb" data-op="${k}">${gesc(v)}</button>`;
+}
+function gemCode(){
+  const s=gst(),c=G.cfg;let head;
+  if(s.bug){
+    head=`<span class="gkw">for</span> (<button class="gsus" data-s="init">i = ${c.A}</button>;<button class="gsus" data-s="cond">i ${gesc(c.op)} ${c.B}</button>;<button class="gsus" data-s="upd">i++</button>)`+
+      (c.semi?`<button class="gsus semi" data-s="semi">;</button>`:`<span class="gfixed">✔ ; 삭제됨</span>`);
+  }else{
+    const upd=s.pp?`<span class="glock">i++</span>`:`i ${gemOp('uop')} ${gemDial('C')}`;
+    head=`<span class="gkw">for</span> ( i = ${gemDial('A')} ; i ${gemOp('op')} ${gemDial('B')} ; ${upd} )`;
+  }
+  $('gCode').innerHTML=`<div class="gln">${head}</div><div class="gln">{</div><div class="gln">    <span class="gfn">jump</span>(i);   <span class="gcm">// i번 칸으로 점프</span></div><div class="gln">}</div>`;
+  $('gLines').textContent=`jump()만 쓰면 ${s.gems.length}줄 · for로는 3줄`;
+}
+function gemHud(){$('gHearts').textContent='❤'.repeat(Math.max(0,G.hearts))+'🤍'.repeat(GMAXH-Math.max(0,G.hearts))}
+function renderGem(){
+  const s=gst();G.cfg={semi:false,...s.cfg};G.fails=0;
+  $('gName').textContent=`${S.i+1}. ${s.name}`;$('gGoal').textContent=s.goal;
+  gemBuild();gemCode();gemHud();$('gRun').disabled=false;$('gReset').disabled=false;
+}
+$('gCode').addEventListener('click',e=>{
+  if(S.busy||!note.hidden)return;
+  const b=e.target.closest('button');if(!b)return;const s=gst();
+  if(b.dataset.k){const k=b.dataset.k,[lo,hi]=GRANGE[k];G.cfg[k]=Math.max(lo,Math.min(hi,G.cfg[k]+(+b.dataset.d)));gemCode();gemHome();return}
+  if(b.dataset.op){const k=b.dataset.op,list=k==='uop'?['+=','-=']:(s.ops||['<','<=']);G.cfg[k]=list[(list.indexOf(G.cfg[k])+1)%list.length];gemCode();gemHome();return}
+  if(b.dataset.s){
+    if(b.dataset.s==='semi'){G.cfg.semi=false;gemCode();gemHome();gemBub('🔧 for 뒤의 ; 를 지웠어요! 실행해 보세요','t')}
+    else{gemBub('🔍 이 부분은 문제없어요. 다른 곳을 찾아보세요','');b.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:240})}
+  }
+});
+async function gemFall(r){
+  shake();
+  await r.animate([{transform:'translateX(-50%)',opacity:1},{transform:'translateX(-50%) translateY(110px) rotate(220deg)',opacity:0}],{duration:gdur(700),fill:'forwards'}).finished.catch(()=>{});
+}
+async function gemRun(){
+  if(S.busy||!S.run||!det.hidden||!note.hidden)return;
+  S.busy=true;const tok=++S.tok;$('gRun').disabled=true;$('gReset').disabled=true;
+  gemHome();
+  const s=gst(),c={...G.cfg},R=gemSim(s,c),r=$('gRobot');let got=0;
+  for(const e of R.ev){
+    if(tok!==S.tok)return;
+    if(e.k==='init'){gemPhase(1);$('gIval').textContent=e.i;gemBub(`① 초기식: i = ${e.i}`,'');await sleep(gdur(650))}
+    else if(e.k==='cond'){gemPhase(2);gemBub(`② ${e.i} ${c.op} ${c.B} → ${e.ok?'참! 본문 실행':'거짓! 반복 끝'}`,e.ok?'t':'f');await sleep(gdur(c.semi?380:650))}
+    else if(e.k==='upd'){gemPhase(4);$('gIval').textContent=e.i;gemBub(`④ i ${s.pp?'++':c.uop+' '+c.C} → i = ${e.i}`+(e.quiet?'  (본문은 빈 문장 ;)':''),'');await sleep(gdur(c.semi?380:520))}
+    else if(e.k==='after'){gemPhase(0);gemBub('반복이 끝났어요. 이제야 { jump(i); } 가 한 번 실행돼요','f');await sleep(gdur(1100))}
+    else if(e.k==='jump'){
+      gemPhase(3);gemBub(`③ jump(${e.i}) — ${e.i}번 칸으로!`,'');
+      r.style.left=GX(Math.max(-2.3,Math.min(14.4,e.i)))+'%';
+      r.animate([{transform:'translateX(-50%) translateY(0)'},{transform:'translateX(-50%) translateY(-46px)',offset:.45},{transform:'translateX(-50%) translateY(0)'}],{duration:gdur(420)});
+      await sleep(gdur(430));if(tok!==S.tok)return;
+      const tile=$('gTrack').querySelector(`.gtile[data-t="${e.i}"]`);
+      if(e.hit==='gem'){got++;$('gGc').textContent=got+'/'+s.gems.length;tile.classList.add('hit');tile.querySelector('.gem').classList.add('got')}
+      if(e.hit==='trap'){tile.querySelector('.fire').classList.add('big');await gemFall(r)}
+      if(e.hit==='off')await gemFall(r);
+      await sleep(gdur(e.hit==='gem'?380:250));
+    }
+  }
+  if(tok!==S.tok)return;
+  if(R.res==='inf'){r.classList.add('tired');const z=mk('div','💤 헉헉…','gzz');z.style.left=r.style.left;z.style.bottom='128px';$('gTrack').append(z);await sleep(gdur(900))}
+  gemPhase(0);S.busy=false;$('gRun').disabled=false;$('gReset').disabled=false;
+  gemJudge(R,c);
+}
+function gemCodeStr(c,s){return `for (i = ${c.A}; i ${c.op} ${c.B}; ${s.pp?'i++':'i '+c.uop+' '+c.C})${c.semi?';':''}`}
+function gemJudge(R,c){
+  const s=gst(),good=R.res==='win',last=S.i===GEM.length-1;let head,html,k=s.det;
+  let tr=R.path.length?'i: '+R.path.join(' → '):'로봇이 한 번도 점프하지 않았어요';
+  if(good||R.res==='miss')tr+=`\n다음 i = ${R.endI} → ${R.endI} ${c.op} ${c.B} 거짓 → 반복 끝`;
+  const box=`<div class="gtrace">${gesc(gemCodeStr(c,s))}\n${gesc(tr)}</div>`;
+  if(good){
+    const st=Math.max(1,3-G.fails);G.stars[S.i]=st;S.right++;S.score+=st*10;pop('+'+st*10);
+    let bonus='';if(G.fails===0&&G.hearts<GMAXH){G.hearts++;bonus='<p>❤ 한 번에 성공! 하트 +1</p>'}
+    head='클리어! '+'⭐'.repeat(st);
+    html=box+`<p>${s.win}</p><p>for가 없었다면 <b>jump()를 ${s.gems.length}줄</b> 써야 했어요. for는 3줄이면 끝!</p>`+bonus;
+  }else{
+    G.fails++;G.hearts--;shake();
+    const v=R.path[R.path.length-1];
+    if(R.res==='trap'&&c.semi){head='앗! 5번 칸 함정 🔥';html=box+'<p>for 뒤의 <b>;</b> 때문에 반복은 빈 문장만 5번 돌았어요. 반복이 끝나 i가 5가 된 뒤에 jump(5)가 딱 한 번 실행됐어요.</p>';k='semi'}
+    else if(R.res==='trap'){const first=v===R.path[0];head=`앗! ${v}번 칸은 함정 🔥`;html=box+`<p>i가 ${v}일 때 ${v}번 칸을 밟았어요. ${first?'출발 칸(초기식)을 다시 보세요.':'보폭(증감식)이나 멈추는 곳(조건식)을 다시 보세요.'}</p>`;if(first)k='init'}
+    else if(R.res==='off'){head='낭떠러지로 떨어졌어요 😱';html=box+`<p>i = ${v}: 칸은 0~12번까지만 있어요. 조건식이 반복을 제때 멈추지 못했거나, 출발 칸이 트랙 밖이에요.</p>`;k='cond'}
+    else if(R.res==='none'){head='로봇이 꼼짝도 안 했어요 🤔';html=box+`<p>처음 검사에서 <b>${c.A} ${gesc(c.op)} ${c.B}</b> 가 거짓이라 본문이 한 번도 실행되지 않았어요.</p>`;k='cond'}
+    else if(R.res==='inf'){head='로봇이 지쳐 쓰러졌어요 💤 (무한 반복)';html=box+`<p>i ${c.uop} 0 은 i를 바꾸지 않아요. 조건이 영원히 참이라 반복이 끝나지 않아요.</p>`;k='inf'}
+    else{const miss=s.gems.filter(g=>!R.got.has(g));head=`보석 ${miss.length}개를 놓쳤어요 💎`;html=box+`<p>놓친 보석: <b>${miss.join(', ')}번 칸</b>. ${c.uop==='+='&&miss.some(g=>g>Math.max(...R.path))?'조건식이 너무 일찍 반복을 끝냈어요.':'출발 칸이나 보폭을 다시 보세요.'}</p>`}
+    html+=`<div class="ghint">💡 힌트: ${s.hint}</div><p>남은 하트 ${'❤'.repeat(Math.max(0,G.hearts))||'없음'}</p>`;
+  }
+  gemHud();hud();addLog(gemCodeStr(c,s),good,good?'→ '+head:'→ '+head);
+  const body=mk('div');body.innerHTML=html;
+  const over=!good&&G.hearts<=0;
+  showNote({c:good?'var(--yes)':'var(--no)',head,body:[body],hint:good?'다 읽었으면 다음 스테이지로!':'코드를 고쳐서 다시 실행해 보세요.',
+    btn:good?(last?'결과 보기 ▶':'다음 스테이지 ▶'):(over?'결과 보기 ▶':'다시 도전 ▶'),more:[DET[k].t+' 자세히',()=>showDetail(DET[k])],
+    next:()=>{note.hidden=true;if(good){if(last)gemFinish(true);else{S.i++;render()}}else if(over)gemFinish(false);else gemHome()}});
+}
+function gemFinish(clear){
+  S.run=false;const tot=G.stars.reduce((a,b)=>a+(b||0),0),max=GEM.length*3,pct=tot/max;
+  const big=!tot?'':pct>=.9?'★★★':pct>=.6?'★★☆':'★☆☆';
+  const msg=clear?(pct>=.9?'완벽해요! for문 마스터 로봇이에요.':pct>=.6?'잘했어요! 경계값과 보폭을 거의 정확히 다뤄요.':'클리어! 별이 적은 스테이지를 한 번 더 해 보면 더 단단해져요.')
+    :`하트를 모두 써서 ${S.i+1}번 스테이지에서 멈췄어요. 개념 카드를 읽고 다시 도전해 보세요!`;
+  const list=GEM.map((g,i)=>`${i+1}. ${g.name} ${G.stars[i]?'⭐'.repeat(G.stars[i]):'—'}`).join('   ');
+  showNote({c:clear?'var(--int)':'var(--no)',head:(clear?'🏆 모든 보석 수집! ':'💔 게임 오버 ')+big,
+    body:[`모은 별 ${tot} / ${max} · 점수 ${S.score}점. ${msg}`,mk('br'),mk('small',list),mk('br'),'오른쪽 개념 카드나 ① ② ③ ④ 단계 버튼, i 상자를 누르면 자세한 설명이 나와요.'],
+    btn:'처음부터 다시 ▶',next:()=>{note.hidden=true;start()}});
+}
+$('gRun').addEventListener('click',gemRun);
+$('gReset').addEventListener('click',()=>{if(S.busy||!note.hidden)return;G.cfg={semi:false,...gst().cfg};gemCode();gemHome()});
+$('gSpeed').addEventListener('click',()=>{G.fast=!G.fast;$('gSpeed').textContent='속도: '+(G.fast?'빠름':'보통')});
+$('gPhases').addEventListener('click',e=>{const b=e.target.closest('.gph');if(b)showDetail(DET[b.dataset.d])});
+$('gIbox').addEventListener('click',()=>showDetail(DET.for));
+
+/* ---------- 공통 ---------- */
+function render(){S.busy=false;hud();({for:renderFor,gem:renderGem,nest:renderNest,belt:renderBelt})[S.mode]()}
+function start(){Object.assign(S,{run:true,busy:false,i:0,score:0,right:0,streak:0});S.tok++;gemReset();note.hidden=true;det.hidden=true;ov.hidden=true;render()}
+function setMode(m){
+  S.mode=m;S.run=false;S.busy=false;S.tok++;S.i=0;S.score=0;S.right=0;note.hidden=true;det.hidden=true;
+  for(const k in MODES){$('t-'+k).setAttribute('aria-pressed',k===m);$('m-'+k).hidden=k!==m}
+  render();$('ovT').textContent=MODES[m].name;$('ovP').textContent=MODES[m].intro;ov.hidden=false;
+  if(m==='for')requestAnimationFrame(()=>botTo(FOR[0].init));
+}
+for(const k in MODES)$('t-'+k).addEventListener('click',()=>setMode(k));
+$('go').addEventListener('click',start);
+$('next').addEventListener('click',()=>{if(onNext)onNext()});
+$('nMore').addEventListener('click',()=>{if(onMore)onMore()});
+$('cards').replaceChildren(...CARDS.map(([k,t])=>{const b=mk('button',t,VIDEOS[k]?'hasv':null);b.addEventListener('click',()=>showDetail(DET[k]));return b}));
+addEventListener('keydown',e=>{
+  if(!vid.hidden){if(e.key==='Escape')vClose();else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();vToggle()}else if(e.key==='ArrowRight')$('vNextS').click();else if(e.key==='ArrowLeft')$('vPrev').click();return}
+  if(e.key==='Escape'&&!det.hidden){det.hidden=true;return}
+  if(!det.hidden)return;
+  if(!note.hidden&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(onNext)onNext();return}
+  if(S.run&&!S.busy&&note.hidden&&S.mode!=='gem'&&/^[1-4]$/.test(e.key)){const box=$({for:'fCh',nest:'gCh',belt:'bCh'}[S.mode]);const b=box.querySelectorAll('button')[+e.key-1];if(b&&!b.disabled){e.preventDefault();b.click()}}
+});
+setMode('for');
+}
+</script>
+<style>@media(max-width:600px){header .brand{flex-wrap:wrap;row-gap:8px}header .brand>a:first-child{margin-right:100px!important}}</style><script>(function(){var a=document.createElement('a');a.href='c.html';a.textContent='◀ 게임 목록';
+a.style.cssText='display:inline-flex;align-items:center;flex:none;margin-right:12px;padding:8px 14px;border-radius:12px;background:#fff;color:#241a3a;border:3px solid #241a3a;box-shadow:0 3px 0 #241a3a;font:800 15px system-ui,sans-serif;text-decoration:none;white-space:nowrap';
+var b=document.querySelector('header .brand');if(b)b.insertBefore(a,b.firstChild);else{a.style.position='fixed';a.style.left='10px';a.style.top='10px';a.style.zIndex='9999';document.body.appendChild(a)}})();</script></body>
+</html>

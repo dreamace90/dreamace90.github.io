@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C 조건문 아케이드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: third cabinet in the C classroom arcade series, playful but exact
+   IDEA   three machines that obey conditions: a branching track, an entrance gate, a switch vending machine
+   PICTURE a value ball rolling through a flowchart, visitors passing a gate, cans dropping from a machine
+   COLOUR yellow cabinet, aubergine screen, true green-teal, false red, the series blue/orange/pink
+   TYPE   Jua for titles, Noto Sans KR for text, JetBrains Mono for code
+   LAYOUT laptop: stage 2/3 + concept cards; phone: title, stage, cards stacked */
+:root{color-scheme:light;--cab:#ffd23f;--scr:#241b35;--scr2:#3b2b5c;--ink:#1d1630;--int:#3a86ff;--dbl:#fb5607;--chr:#ff006e;--paper:#fffaf0;--mut:#5b5070;--yes:#0fb38a;--no:#e5383b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--cab);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(16px,4vw)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-bottom:16px}
+h1{font:400 clamp(32px,5vw,46px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-.01em}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button,.btn{font:19px Jua,sans-serif;min-height:44px;padding:6px 16px;border-radius:14px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--cab)}
+.tabs button:active,.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible{outline:3px solid var(--chr);outline-offset:3px}
+.btn.sub{font-size:17px;padding:4px 12px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+.hud{margin-left:auto;display:flex;gap:18px;align-items:center;font:22px Jua,sans-serif;white-space:nowrap}
+.hud b{font:700 20px "JetBrains Mono",monospace}
+main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.hud{margin-left:0}}
+.stage{position:relative;height:clamp(610px,80vh,720px);border-radius:24px;border:8px solid var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+ background:radial-gradient(1.6px 1.6px at 12% 18%,#fff9,#0000),radial-gradient(1.2px 1.2px at 32% 42%,#fff7,#0000),radial-gradient(2px 2px at 68% 12%,#fffb,#0000),radial-gradient(1.2px 1.2px at 84% 36%,#fff7,#0000),radial-gradient(ellipse 90% 40% at 50% 110%,#0fb38a2a,#0000),linear-gradient(var(--scr),var(--scr2))}
+.stage.shake{animation:shake .32s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.mode{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding:12px}
+.qbar{flex:none;color:#fff;font:21px/1.25 Jua,sans-serif;text-align:center;margin:0}
+.qbar code{font:700 19px "JetBrains Mono",monospace;color:var(--cab)}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px}
+.codep{list-style:none;margin:0;padding:8px 4px;background:#00000055;border:2px solid #ffffff22;border-radius:14px;font:500 clamp(13px,1.7vw,15px)/1.5 "JetBrains Mono",monospace;color:#e9e3ff;overflow:auto}
+.codep li{display:flex;gap:8px;padding:0 8px;border-radius:7px;white-space:pre}
+.codep .ln{color:#8f83b5;width:1.4em;text-align:right;flex:none}
+.codep li.now{background:var(--cab);color:var(--ink)}
+.codep li.now .ln{color:var(--ink)}
+.codep li.skip{opacity:.45}
+.quiz{flex:none}
+.ch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ch.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ch button{min-height:50px;border-radius:12px;border:3px solid var(--ink);background:var(--paper);font:700 16px/1.25 "JetBrains Mono",monospace;color:var(--ink);box-shadow:0 4px 0 #000a;cursor:pointer;padding:4px 6px}
+.ch button .k{font:500 12px "JetBrains Mono",monospace;color:var(--mut);margin-right:6px}
+.ch button.good{background:#b8f2d8}
+.ch button.bad{background:#ffc2cf}
+.ch button:disabled{cursor:default}
+/* flow */
+.flow{position:relative;overflow:auto;background:#ffffff0d;border-radius:14px;padding:10px 10px 10px 40px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.pill{background:#cfc4ff;color:var(--ink);border-radius:999px;padding:3px 14px;font:16px Jua,sans-serif}
+.frow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.dia{background:#fff;color:var(--ink);font:700 14px "JetBrains Mono",monospace;padding:7px 20px;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%);white-space:nowrap}
+.dia.t{background:#b8f2d8}
+.dia.f{background:#ffc2cf}
+.arr{color:#cfc4ff;font:14px Jua,sans-serif;white-space:nowrap}
+.sta{background:#fff3c4;color:var(--ink);font:600 14px "JetBrains Mono",monospace;padding:5px 10px;border-radius:8px;white-space:nowrap;opacity:.8}
+.sta.lit{background:var(--cab);opacity:1;box-shadow:0 0 0 3px #fff}
+.fl{color:#a99cd6;font:13px Jua,sans-serif;padding-left:14px}
+.ev{font:700 13px "JetBrains Mono",monospace;padding:2px 8px;border-radius:7px;color:#fff;white-space:nowrap}
+.ev.t{background:var(--yes)}
+.ev.f{background:var(--no)}
+.con{margin-top:6px;background:#000a;color:#b8f2d8;font:700 15px "JetBrains Mono",monospace;padding:5px 10px;border-radius:8px;align-self:stretch;white-space:pre-wrap}
+.ball{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--chr) 55%);box-shadow:0 3px 0 #0006;transition:transform .45s cubic-bezier(.5,0,.3,1);z-index:2;pointer-events:none}
+/* gate */
+.sign{flex:none;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:10px 14px;box-shadow:0 5px 0 #0006}
+.sign h3{margin:0;font:400 24px/1.15 Jua,sans-serif}
+.sign p{margin:2px 0 0;font-size:16px}
+.sign code{font:700 14px "JetBrains Mono",monospace;background:#0000000f;padding:0 5px;border-radius:5px}
+.lane{position:relative;flex:1;min-height:190px;overflow:hidden;border-bottom:8px solid #ffffff26}
+.post{position:absolute;bottom:0;width:16px;height:118px;border-radius:7px 7px 0 0;background:linear-gradient(90deg,#ffd23f,#e0a800)}
+.bar{position:absolute;bottom:92px;height:12px;width:80px;border-radius:6px;background:repeating-linear-gradient(90deg,#fff 0 12px,var(--no) 12px 24px);transform-origin:100% 50%;transition:transform .35s}
+.bar.open{transform:rotate(80deg)}
+.res{position:absolute;top:6px;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;z-index:1}
+.chip{font:700 12px/1.4 "JetBrains Mono",monospace;padding:1px 7px;border-radius:7px;background:#ffffffe0;color:var(--ink);border:2px solid var(--yes);white-space:nowrap}
+.chip.bad{border-color:var(--no);background:#ffd3dc}
+.chip.bad::after{content:" 규칙 위반";font:12px Jua,sans-serif;color:var(--no)}
+.evb{position:absolute;bottom:152px;transform:translateX(-50%);background:#fff;color:var(--ink);font:700 14px "JetBrains Mono",monospace;padding:4px 10px;border-radius:10px;white-space:nowrap;border:3px solid #fff}
+.evb.t{border-color:var(--yes)}
+.evb.f{border-color:var(--no)}
+.pp{position:absolute;bottom:0;left:0;width:44px;transition:transform .45s,opacity .45s;display:flex;flex-direction:column;align-items:center}
+.pp .tag{background:#fff;color:var(--ink);font:700 12px/1.3 "JetBrains Mono",monospace;padding:1px 5px;border-radius:6px;white-space:nowrap;margin-bottom:3px}
+.pp .hd{width:24px;height:24px;border-radius:50%;background:#ffd9b8;box-shadow:inset -4px -3px 0 #0001}
+.pp .bd{width:34px;border-radius:14px 14px 4px 4px;background:var(--c);box-shadow:inset -6px 0 0 #0002}
+.pp.no{opacity:.25}
+.mark{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font:15px Jua,sans-serif;color:#fff;background:var(--no);padding:0 6px;border-radius:6px;white-space:nowrap}
+/* vending */
+.mach{position:relative;background:linear-gradient(90deg,#e5383b,#c1121f);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 -8px 0 #0003,0 6px 0 #0006;overflow:auto}
+.lcd{background:#0b2b26;color:#7dffcf;font:700 15px "JetBrains Mono",monospace;border-radius:8px;padding:5px 10px;min-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:#ffffffcc;border-radius:10px;padding:8px 6px}
+.slot{display:flex;flex-direction:column;align-items:center;gap:2px;font:14px Jua,sans-serif}
+.can{width:28px;height:44px;border-radius:7px;background:linear-gradient(90deg,var(--cc),color-mix(in srgb,var(--cc) 70%,#000));box-shadow:inset 0 5px 0 #ffffff55}
+.slot b{font:700 12px "JetBrains Mono",monospace;background:var(--ink);color:#fff;border-radius:5px;padding:0 6px}
+.slot.on b{background:var(--cab);color:var(--ink)}
+.tray{min-height:62px;background:#1d1630;border-radius:10px;display:flex;align-items:flex-end;gap:6px;padding:6px 8px;flex-wrap:wrap}
+.tray .can{animation:drop .5s cubic-bezier(.4,0,.6,1.4)}
+.tray .lbl{color:#fff;font:13px Jua,sans-serif;align-self:center}
+@keyframes drop{from{transform:translateY(-90px);opacity:0}}
+/* rail switcher */
+#m-rail{overflow:auto;gap:8px}
+.rlsign{flex:none;background:#ffd23f;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:4px 12px;font:18px/1.35 Jua,sans-serif;box-shadow:0 3px 0 #0006}
+.rlsign b{color:var(--chr);font-weight:400}
+.rlq{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:#fff;font:16px Jua,sans-serif}
+.rlq span{font:700 15px "JetBrains Mono",monospace;background:#ffffff1f;color:#fff;border-radius:8px;padding:1px 9px;border:2px solid transparent}
+.rlq span.now{border-color:var(--cab);background:#ffd23f33}
+.rlq span.ok{background:var(--yes)}.rlq span.bad{background:var(--no)}
+.rlsvg{flex:none;width:100%;height:auto;display:block;border-radius:14px;background:linear-gradient(#ffffff08,#0004)}
+.rlsvg .trk{fill:none;stroke:#8d7bc4;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.rlsvg .tie{fill:none;stroke:#ffffff22;stroke-width:15;stroke-dasharray:2 9}
+.rlsvg .stn rect{stroke:var(--ink);stroke-width:3}
+.rlsvg .stn text{font:20px Jua,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:middle}
+.rlsvg .stn .cnt{font:700 13px "JetBrains Mono",monospace;fill:#fff}
+.rlsvg .stn.flash rect{animation:rlflash .5s 3}
+@keyframes rlflash{50%{fill:#fff}}
+.rlsvg .sig{font:16px Jua,sans-serif;text-anchor:middle}
+.rlsvg .sig.t{fill:#7fffd4}.rlsvg .sig.f{fill:#ffb3b5}
+.rlsvg .train rect{fill:#fffaf0;stroke:var(--ink);stroke-width:3}
+.rlsvg .train text{font:700 17px "JetBrains Mono",monospace;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.rlsvg .mark{font:26px Jua,sans-serif;text-anchor:middle}
+.rlvars{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:none}
+.rlbub{flex:1 1 220px;min-height:36px;display:flex;align-items:center;padding:3px 12px;border-radius:12px;background:#ffffff14;font:700 15px "JetBrains Mono",monospace;color:#fff}
+.rlbub.t{background:#0fb38a33;color:#7fffd4}.rlbub.f{background:#e5383b33;color:#ffb3b5}
+.rlstat{font:19px Jua,sans-serif;color:#fff;white-space:nowrap}
+.rlcode{flex:none;background:var(--paper);color:var(--ink);border-radius:14px;border:4px solid var(--ink);padding:6px 12px;font:600 clamp(14px,1.8vw,18px)/1.45 "JetBrains Mono",monospace;overflow-x:auto}
+.rlln{display:flex;align-items:center;white-space:pre;min-height:1.6em;border-radius:8px;padding:0 4px}
+.rlln.now{background:#ffe7a3}
+.rlkw{color:#7b2cbf;font-weight:700}.rlfn{color:var(--dbl)}.rlcm{color:#8a8199;font-weight:500;font-size:.85em}
+.rldial{display:inline-flex;flex-direction:column;align-items:center;margin:0 3px;vertical-align:middle}
+.rldial button{border:0;background:var(--ink);color:var(--cab);width:2.6em;height:1.05em;line-height:1;font-size:.68em;cursor:pointer;padding:0}
+.rldial button:first-child{border-radius:8px 8px 0 0}.rldial button:last-child{border-radius:0 0 8px 8px}
+.rldial b{display:block;min-width:2.6em;text-align:center;background:#fff;border-left:3px solid var(--ink);border-right:3px solid var(--ink);color:var(--int)}
+.rlop{font:700 1em "JetBrains Mono",monospace;margin:0 3px;padding:0 7px;border-radius:10px;border:3px solid var(--ink);background:#fff;color:var(--chr);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.rlup{font:15px Jua,sans-serif;margin-right:8px;padding:0 8px;border-radius:8px;border:2px solid var(--ink);background:var(--cab);cursor:pointer}
+.rlsus{font:inherit;border:2px dashed #b9b0c9;background:none;border-radius:8px;padding:0 4px;margin:0 2px;cursor:pointer;color:inherit}
+.rlsus:hover{border-color:var(--chr)}
+.rlfix{color:var(--yes);font-size:.75em;margin-left:6px}
+.rlctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:none}
+.rlctl .btn{min-height:40px;font-size:17px}
+.rlctl .go{background:var(--yes);color:#fff}
+.rlctl .btn:disabled{opacity:.45;cursor:default}
+.rldec{display:flex;gap:8px;margin-left:auto}
+.rldec .btn{font-size:19px;min-height:44px;color:#fff}
+#rlT{background:var(--yes)}#rlF{background:var(--no)}
+.rldec .btn:disabled{opacity:.35;cursor:default}
+.rltrace{font:600 14px/1.5 "JetBrains Mono",monospace;background:#efe8d8;border-radius:10px;padding:6px 10px;margin:6px 0;white-space:pre-wrap}
+.rlhint{background:#fff3c4;border-left:5px solid var(--cab);padding:5px 10px;border-radius:8px;margin:6px 0;font-size:15px}
+/* overlays */
+.ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#1d163088;z-index:5;overflow:auto}
+.ovc{background:var(--paper);border:4px solid var(--ink);border-radius:22px;padding:20px 22px;max-width:470px;box-shadow:0 8px 0 var(--ink)}
+.ovc h2{font:400 30px/1.1 Jua,sans-serif;margin:0 0 8px}
+.ovc p{margin:0 0 14px}
+.note{position:absolute;z-index:4;left:10px;right:10px;bottom:10px;max-height:64%;overflow:auto;background:var(--paper);border:4px solid var(--c,var(--ink));border-radius:18px;padding:12px 14px;box-shadow:0 6px 0 #0006}
+.note h3{font:400 23px/1.15 Jua,sans-serif;margin:0 0 4px;color:var(--c,var(--ink))}
+.note p{margin:0 0 6px;font-size:15px}
+.note .v{font:700 15px "JetBrains Mono",monospace;background:#0000000d;padding:1px 6px;border-radius:6px;white-space:pre}
+.nrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.nrow .hint{font-size:13px;color:var(--mut)}
+.nbtns{display:flex;gap:8px;margin-left:auto}
+pre{margin:0;overflow-x:auto;background:var(--ink);color:#f4f0ff;border-radius:12px;padding:9px 12px;font:500 14px/1.6 "JetBrains Mono",monospace}
+pre .cm{color:#9d8fc4}
+.det{position:absolute;z-index:7;inset:10px;overflow:auto;background:var(--paper);border:4px solid var(--c);border-radius:18px;padding:14px 18px;box-shadow:0 6px 0 #0006}
+.det .dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.det h2{font:400 clamp(24px,3.4vw,32px)/1.1 Jua,sans-serif;margin:0;color:var(--c)}
+.det h3{font:400 20px/1.2 Jua,sans-serif;margin:14px 0 4px}
+.det p{margin:6px 0 8px}
+.det ul{margin:0;padding-left:20px}
+.det .x{font-size:17px;padding:4px 14px;min-height:40px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #1d163022;vertical-align:top}
+th{width:8.5em;font:700 14px "JetBrains Mono",monospace;white-space:nowrap}
+.pop{position:absolute;font:26px Jua,sans-serif;color:#fff;text-shadow:0 3px 0 #0007;pointer-events:none;animation:rise .8s forwards;white-space:nowrap;z-index:6}
+@keyframes rise{to{transform:translate(-50%,-60px);opacity:0}}
+/* side */
+.side{display:grid;gap:16px}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:16px 18px;box-shadow:0 5px 0 var(--ink)}
+.card h2{font:400 24px/1.15 Jua,sans-serif;margin:0 0 8px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cards button{min-height:46px;text-align:left;padding:8px 12px;border-radius:12px;border:2px solid var(--ink);background:#fff;font:17px Jua,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.cards button:hover{background:#fff3c4}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+#log li{display:flex;gap:8px;align-items:baseline}
+#log .r{font:13px Jua,sans-serif;padding:0 7px;border-radius:7px;color:#fff;white-space:nowrap}
+#log code{font:700 13px "JetBrains Mono",monospace;white-space:pre}
+.help{font-size:14px;color:var(--mut);margin:10px 0 0}
+@media(max-width:600px){.stage{height:clamp(660px,88vh,780px)}.split{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.split .codep{max-height:170px}.ch{grid-template-columns:repeat(2,minmax(0,1fr))}.ch.two{grid-template-columns:minmax(0,1fr)}.qbar{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.stage.shake,.tray .can,.pop{animation:none}.ball,.pp,.bar{transition:none}}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:58px;height:auto;background:#fff;border-radius:14px;padding:4px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.brand small{display:block;font:15px Jua,sans-serif;color:var(--mut);line-height:1.1}
+@media(max-width:600px){.logo{width:48px}}
+/* 영상 강의 */
+.det .vbtn{margin-left:auto;font-size:17px;padding:4px 14px;min-height:40px;background:var(--chr);color:#fff}
+.vid{--yes:#0fb38a;--no:#e5383b;position:absolute;z-index:9;inset:8px;display:flex;flex-direction:column;gap:6px;background:#120d1f;border:4px solid var(--ink);border-radius:18px;padding:8px 10px;color:#fff}
+.vtop{display:flex;align-items:center;gap:10px;flex:none}
+.vtop b{font:400 22px Jua,sans-serif;color:var(--cab)}
+.vtop .x{margin-left:auto;font-size:16px;padding:2px 12px;min-height:36px}
+.vscr{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 80% 10%,#3b2b5c,#1d1630 70%);cursor:pointer}
+.vch{position:absolute;left:12px;top:8px;font:15px Jua,sans-serif;color:#cfc4f2;background:#ffffff14;padding:1px 10px;border-radius:999px}
+.vboard{position:absolute;inset:40px 14px 92px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.vcode{margin:0;background:#00000066;border:2px solid #ffffff22;border-radius:12px;padding:26px 16px 14px;font:600 clamp(15px,2.1vw,21px)/2.5 "JetBrains Mono",monospace;color:#e9e3ff;white-space:pre;overflow:hidden}
+.vcode [data-p]{position:relative;border-radius:6px;padding:1px 3px;transition:background .3s,color .3s,box-shadow .3s}
+.vcode [data-p]::after{content:attr(data-l);position:absolute;left:0;top:-1.45em;font:13px/1 Jua,sans-serif;white-space:nowrap;padding:2px 6px;border-radius:6px;background:#ffffff22;color:#fff;opacity:0;transition:opacity .3s}
+.vcode [data-p].on::after{opacity:1}
+.vcode [data-p].on{box-shadow:0 0 0 3px #ffffff55;color:#fff}
+.vcode [data-p=int].on,.vcode [data-p=int].on::after{background:var(--int)}
+.vcode [data-p=dbl].on,.vcode [data-p=dbl].on::after{background:var(--dbl)}
+.vcode [data-p=chr].on,.vcode [data-p=chr].on::after{background:var(--chr)}
+.vcode [data-p=ok].on,.vcode [data-p=ok].on::after{background:var(--yes)}
+.vcode [data-p=bad].on,.vcode [data-p=bad].on::after{background:var(--no)}
+.vcode [data-p=hot].on{background:var(--cab);color:var(--ink)}.vcode [data-p=hot].on::after{background:#b58f00}
+.vbytes{display:grid;gap:8px;margin-top:12px}
+.vbrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.vbrow.bits .cells{order:3;width:100%!important}
+.vbrow.bits .cells span{font-size:14px;letter-spacing:.06em}
+.vbrow b{flex:none;width:6.2em;font:400 16px Jua,sans-serif;color:#fff}
+.vbrow .cells{display:flex;gap:3px}
+.vbrow .cells span{flex:1;min-width:0;height:40px;border-radius:6px;background:var(--c);display:grid;place-items:center;font:700 12px "JetBrains Mono",monospace;color:#fff;box-shadow:inset 0 -4px 0 #0003;overflow:hidden}
+.vbrow em{flex:none;font:400 15px Jua,sans-serif;font-style:normal;color:#cfc4f2;white-space:nowrap}
+.vchips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.vchips span{background:#fff;color:var(--ink);border:4px solid var(--c);border-radius:14px;padding:4px 14px;font:700 26px/1.2 "JetBrains Mono",monospace;text-align:center;animation:vin .3s}
+.vchips small{display:block;font:15px/1.2 Jua,sans-serif;color:var(--mut)}
+@keyframes vin{from{transform:scale(.6);opacity:0}}
+.vpan{display:flex;flex-direction:column;gap:10px}
+.vvars{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.vi{background:#fff;color:var(--ink);font:700 22px "JetBrains Mono",monospace;border:4px solid var(--int);border-radius:12px;padding:4px 14px;transition:transform .25s;white-space:nowrap}
+.vi.bump{transform:scale(1.15)}
+.vinote{font:16px Jua,sans-serif;color:var(--cab)}
+.vcalc{font:700 17px "JetBrains Mono",monospace;padding:6px 12px;border-radius:10px;background:#0fb38a44;color:#9fffe0}
+.vcalc.no{background:#e5383b55;color:#ffc2c4}
+.vout{background:#000a;color:#b8f2d8;font:700 17px/1.4 "JetBrains Mono",monospace;padding:8px 12px;border-radius:10px;white-space:pre;min-height:44px;overflow:hidden}
+.vout::before{content:"출력";display:block;font:13px Jua,sans-serif;color:#8f83b5}
+.vtitle{position:absolute;inset:40px 20px 92px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.vtitle h2{margin:0;font:400 clamp(34px,6vw,58px)/1.1 Jua,sans-serif;color:var(--cab)}
+.vtitle p{margin:0;font:600 clamp(15px,2.2vw,21px)/1.4 "JetBrains Mono","Noto Sans KR",monospace;color:#fff;background:#ffffff12;padding:4px 14px;border-radius:10px;white-space:pre}
+.vprof{position:absolute;left:12px;bottom:12px;font-size:44px;line-height:1}
+.vprof.talk{animation:talk .35s infinite alternate}
+@keyframes talk{to{transform:translateY(-4px) rotate(-3deg)}}
+.vsub{position:absolute;left:70px;right:12px;bottom:12px;min-height:58px;display:flex;align-items:center;background:#000c;border-radius:12px;padding:6px 14px;font:700 clamp(15px,2vw,19px)/1.45 "Noto Sans KR",sans-serif}
+.vbig{position:absolute;inset:0;display:grid;place-items:center;background:#0008;font:400 30px Jua,sans-serif;color:#fff;text-align:center}
+.vbig span{display:block;font-size:84px;line-height:1}
+.vprog{flex:none;position:relative;height:12px;border-radius:6px;background:#ffffff22;cursor:pointer}
+.vprog i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--chr)}
+.vprog u{position:absolute;top:-3px;width:3px;height:18px;background:#fff;border-radius:2px}
+.vctl{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vctl button{font:17px Jua,sans-serif;min-height:38px;padding:2px 12px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.vctl .vpp{background:var(--cab);color:var(--ink);border-color:var(--cab);min-width:64px}
+.vctl .tm{font:700 14px "JetBrains Mono",monospace;color:#cfc4f2}
+.vctl .vnote{font-size:13px;color:#cfc4f2;margin-left:auto}
+.vchap{flex:none;display:flex;gap:6px;flex-wrap:wrap}
+.vchap button{font:14px Jua,sans-serif;padding:2px 10px;min-height:30px;border-radius:999px;border:2px solid #ffffff44;background:#ffffff10;color:#fff;cursor:pointer}
+.vchap button.on{background:var(--cab);color:var(--ink);border-color:var(--cab)}
+@media(prefers-reduced-motion:reduce){.vprof.talk,.vchips span{animation:none}}
+.vcode [data-p^=s].on{background:var(--cab);color:var(--ink)}.vcode [data-p^=s].on::after{background:#b58f00}
+.vvars{gap:12px}
+.vbx{width:92px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.vbx small{font:700 13px "JetBrains Mono",monospace;color:#fff;background:var(--c);padding:0 8px;border-radius:6px}
+.vbx b{display:grid;place-items:center;width:100%;height:60px;background:#fff;color:var(--ink);border:4px solid var(--c);border-radius:6px 6px 16px 16px;font:700 22px "JetBrains Mono",monospace;transition:transform .25s,box-shadow .25s;white-space:nowrap;overflow:hidden}
+.vbx b.trash{background:#d9d3e8;color:#6d6390}
+.vbx span{font:700 17px "JetBrains Mono",monospace;color:#fff}
+.vbx.on b{box-shadow:0 0 0 4px var(--cab)}
+.vbx.bump b{transform:scale(1.12)}
+.cards button.hasv::before{content:"🎬 "}
+.vcode [data-l=""]::after{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><img class="logo" src="data:image/png;base64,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" alt="학교 로고"><div><small>프로그래밍언어기초 I</small><h1>C 조건문 아케이드</h1></div></div>
+  <div class="tabs" role="group" aria-label="게임 모드">
+    <button id="t-flow" aria-pressed="true">갈림길 추적</button>
+    <button id="t-switch" aria-pressed="false">레일 전환기</button>
+    <button id="t-rail" aria-pressed="false">선로 설계</button>
+    <button id="t-gate" aria-pressed="false">입장 게이트</button>
+    <button id="t-vend" aria-pressed="false">switch 자판기</button>
+  </div>
+  <div class="hud"><span>점수 <b id="score">0</b></span><span id="prog"></span></div>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <section class="mode" id="m-flow">
+      <p class="qbar" id="fQ"></p>
+      <div class="split"><ol class="codep" id="fCode"></ol><div class="flow" id="flow"></div></div>
+      <div class="quiz"><div class="ch" id="fCh"></div></div>
+    </section>
+    <section class="mode" id="m-rail" hidden>
+      <div class="rlsign" id="rlSign"></div>
+      <div class="rlq" id="rlQ"></div>
+      <svg class="rlsvg" id="rlSvg" viewBox="0 20 800 225" aria-label="선로"></svg>
+      <div class="rlvars"><div class="rlbub" id="rlBub">조건을 맞추고 ▶ 출발을 누르세요</div><span class="rlstat" id="rlHearts"></span></div>
+      <div class="rlcode" id="rlCode"></div>
+      <div class="rlctl">
+        <button class="btn go" id="rlRun">▶ 열차 출발</button>
+        <button class="btn sub" id="rlReset">↺ 처음 값</button>
+        <button class="btn sub" id="rlSpeed">속도: 보통</button>
+        <span class="rldec" id="rlDecide" hidden><button class="btn" id="rlT">참 ↗ 위 선로로</button><button class="btn" id="rlF">거짓 → 직진</button></span>
+      </div>
+    </section>
+    <section class="mode" id="m-gate" hidden>
+      <div class="sign" id="sign"></div>
+      <div class="lane" id="lane"></div>
+      <div class="quiz"><p class="qbar" style="margin-bottom:6px">규칙에 맞는 조건식을 골라 게이트에 넣으세요</p><div class="ch two" id="gCh"></div></div>
+    </section>
+    <section class="mode" id="m-vend" hidden>
+      <p class="qbar" id="vQ"></p>
+      <div class="split"><ol class="codep" id="vCode"></ol>
+        <div class="mach"><div class="lcd" id="lcd"></div><div class="win" id="win"></div><div class="tray" id="tray"></div></div></div>
+      <div class="quiz"><div class="ch" id="vCh"></div></div>
+    </section>
+    <div class="note" id="note" hidden aria-live="polite">
+      <h3 id="nHead"></h3><p id="nBody"></p><pre id="nCode"></pre>
+      <div class="nrow"><span class="hint" id="nHint"></span><span class="nbtns"><button class="btn sub" id="nMore"></button><button class="btn" id="next"></button></span></div>
+    </div>
+    <div class="det" id="det" hidden role="dialog" aria-labelledby="dT"></div>
+    <div class="vid" id="vid" hidden role="dialog" aria-label="영상 강의">
+      <div class="vtop"><b id="vT"></b><button class="btn x" id="vX">닫기</button></div>
+      <div class="vscr" id="vScr">
+        <span class="vch" id="lvCh"></span>
+        <div class="vboard" id="vBoard">
+          <div><pre class="vcode" id="lvCode"></pre><div class="vbytes" id="vBytes"></div><div class="vchips" id="vChips"></div></div>
+          <div class="vpan"><div class="vvars" id="vVars"></div><div class="vinote" id="vINote"></div><div class="vcalc" id="vCalc"></div><div class="vout" id="vOut"></div></div>
+        </div>
+        <div class="vtitle" id="vTitle"></div>
+        <div class="vprof" id="vProf">🧑‍🏫</div>
+        <div class="vsub" id="vSub"></div>
+        <div class="vbig" id="vBig" hidden></div>
+      </div>
+      <div class="vprog" id="vProg"><i id="vFill"></i></div>
+      <div class="vctl"><button id="vPrev" aria-label="이전 장면">⏮</button><button class="vpp" id="vPP">⏸</button><button id="vNextS" aria-label="다음 장면">⏭</button>
+        <span class="tm" id="vTm"></span><button id="vMute">🔊 소리</button><button id="vRate">속도 1×</button><span class="vnote" id="vNote"></span></div>
+      <div class="vchap" id="vChap"></div>
+    </div>
+    <div class="ov" id="ov"><div class="ovc"><h2 id="ovT"></h2><p id="ovP"></p><button class="btn" id="go">시작하기</button></div></div>
+  </div>
+  <aside class="side">
+    <section class="card">
+      <h2>개념 카드</h2>
+      <div class="cards" id="cards"></div>
+      <p class="help">카드를 누르면 게임 화면에 자세한 설명과 예제, 🎬 영상 강의가 열려요. 문제를 푼 뒤에는 설명 카드의 "자세히" 버튼으로도 볼 수 있어요.</p>
+    </section>
+    <section class="card">
+      <h2>최근 기록</h2>
+      <ul id="log"><li style="color:var(--mut)">아직 기록이 없어요. 게임을 시작해 보세요.</li></ul>
+    </section>
+  </aside>
+</main>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- 1. 갈림길 추적: rows = [조건, 값을 넣은 식, 참?, 출력] ---------- */
+const FLOW=[
+ {pre:['int temp = 30;'],v:'temp = 30',chain:1,rows:[['temp > 25','30 > 25',1,'더워요']],after:'끝',ch:['더워요 끝','끝','더워요','(출력 없음)'],k:'if',
+  ex:'if 조건이 참이면 바로 아래 한 문장을 실행해요. printf("끝")은 if와 상관없는 다음 문장이라 항상 실행돼요.'},
+ {pre:['int n = 7;'],v:'n = 7',chain:1,rows:[['n % 2 == 0','7 % 2는 1, 1 == 0',0,'짝수']],els:'홀수',ch:['홀수','짝수','짝수 홀수','(출력 없음)'],k:'ifelse',
+  ex:'%는 나머지예요. 7 % 2는 1이라 1 == 0은 거짓 → else 쪽 "홀수"가 출력돼요. if~else는 둘 중 하나만, 반드시 실행돼요.'},
+ {pre:['int score = 85;'],v:'score = 85',chain:1,rows:[['score >= 90','85 >= 90',0,'A'],['score >= 80','85 >= 80',1,'B']],els:'C',ch:['B','A','C','B C'],k:'elseif',
+  ex:'else if는 위에서부터 차례로 검사하다가 처음 참인 곳 하나만 실행하고 나머지는 건너뛰어요. 85 >= 90은 거짓, 85 >= 80이 참 → "B".'},
+ {pre:['int score = 95;'],v:'score = 95',chain:1,rows:[['score >= 60','95 >= 60',1,'D'],['score >= 80','95 >= 80',1,'B'],['score >= 90','95 >= 90',1,'A']],els:'F',ch:['D','A','D B A','F'],k:'elseif',
+  ex:'95 >= 60이 맨 먼저 참이 되어 "D"를 출력하고 끝나요. 아래 조건은 검사조차 하지 않아요. 그래서 범위를 나눌 때는 큰 기준(90)부터 써야 해요.'},
+ {pre:['int score = 95;'],v:'score = 95',chain:0,rows:[['score >= 90','95 >= 90',1,'A'],['score >= 80','95 >= 80',1,'B'],['score >= 60','95 >= 60',1,'C']],ch:['A B C','A','C','A B'],k:'elseif',
+  ex:'else 없이 if만 세 번 쓰면 서로 독립이에요. 세 조건을 모두 검사하고 참인 것은 전부 실행해요. 95는 셋 다 참이라 "A B C".'},
+ {pre:['int age = 15, height = 130;'],v:'age = 15, height = 130',chain:1,rows:[['age >= 13 && height >= 140','참 && 거짓',0,'탑승']],els:'탑승 불가',ch:['탑승 불가','탑승','탑승 탑승 불가','(출력 없음)'],k:'logic',
+  ex:'&&(그리고)는 두 조건이 모두 참이어야 참이에요. 15 >= 13은 참이지만 130 >= 140이 거짓이라 전체가 거짓 → else.'},
+ {pre:['int day = 7;   // 6: 토, 7: 일'],v:'day = 7',chain:1,rows:[['day == 6 || day == 7','거짓 || 참',1,'주말']],els:'평일',ch:['주말','평일','주말 평일','(출력 없음)'],k:'logic',
+  ex:'||(또는)는 둘 중 하나만 참이어도 참이에요. 7 == 6은 거짓이지만 7 == 7이 참이라 "주말".'},
+ {pre:['int x = 5;'],v:'x = 5',chain:1,rows:[['x = 0','x에 0 대입, 값은 0',0,'영']],els:'영 아님',ch:['영 아님','영','컴파일 오류','영 영 아님'],k:'eq',
+  ex:'x = 0은 비교가 아니라 대입이에요! x에 0이 들어가고 식의 값이 0(거짓)이 되어 else로 가요. x의 원래 값 5도 사라졌어요. 비교는 ==를 써야 해요.'},
+ {pre:['int n = 0;'],v:'n = 0',chain:1,rows:[['n > 0','0 > 0',0,'양수'],['n < 0','0 < 0',0,'음수']],els:'영',ch:['영','양수','음수','(출력 없음)'],k:'rel',
+  ex:'0은 양수도 음수도 아니라서 두 조건이 모두 거짓 → else의 "영"이 출력돼요. 경계값(0)을 넣어 보는 습관이 중요해요.'}
+];
+/* ---------- 2. 입장 게이트 ---------- */
+const LBL={height:'키',age:'나이',n:'번호',point:'포인트',member:'회원'};
+const GATE=[
+ {t:'롤러코스터',rule:'키가 120cm 이상이면 탑승할 수 있어요.',vars:'height: 키(cm)',pass:'탑승',people:[{height:135},{height:120},{height:119},{height:150},{height:98}],k:'rel',ok:v=>v.height>=120,
+  opts:[['height >= 120',v=>v.height>=120,'"이상"은 그 값을 포함하므로 >=를 써요. 키가 딱 120인 사람도 탈 수 있어요.'],
+        ['height > 120',v=>v.height>120,'>는 120을 포함하지 않아요. 키가 딱 120인 사람이 못 타게 돼요.'],
+        ['height <= 120',v=>v.height<=120,'부등호 방향이 반대예요. 키가 작은 사람만 타게 돼요.'],
+        ['height == 120',v=>v.height==120,'==는 키가 딱 120인 사람만 참이에요.']]},
+ {t:'영화관',rule:'15세 이상 관람가예요.',vars:'age: 나이',pass:'입장',people:[{age:15},{age:14},{age:20},{age:9},{age:16}],k:'eq',ok:v=>v.age>=15,
+  opts:[['age >= 15',v=>v.age>=15,'15세도 볼 수 있으니 15를 포함하는 >=가 맞아요.'],
+        ['age > 15',v=>v.age>15,'15세가 못 들어가요. "이상"은 >=예요.'],
+        ['age < 15',v=>v.age<15,'반대로 15세 미만만 들어가게 돼요.'],
+        ['age = 15',()=>true,'=는 대입이에요! age에 15가 들어가고 식의 값 15는 0이 아니라 참이라서, 누구든 다 통과해요.',v=>'age에 15 대입 → 15']]},
+ {t:'놀이공원 할인',rule:'어린이(13세 미만) 또는 어르신(65세 이상)은 할인을 받아요.',vars:'age: 나이',pass:'할인',people:[{age:8},{age:13},{age:40},{age:65},{age:70}],k:'logic',ok:v=>v.age<13||v.age>=65,
+  opts:[['age < 13 || age >= 65',v=>v.age<13||v.age>=65,'"또는"이니까 ||로 두 조건을 이어요. 13세는 미만이 아니라 제외, 65세는 이상이라 포함.'],
+        ['age < 13 && age >= 65',v=>v.age<13&&v.age>=65,'&&는 둘 다 참이어야 해요. 13세 미만이면서 65세 이상인 사람은 없어서 아무도 할인을 못 받아요.'],
+        ['age <= 13 || age > 65',v=>v.age<=13||v.age>65,'경계가 틀렸어요. 13세가 할인을 받고, 65세는 못 받게 돼요.'],
+        ['age > 13 && age < 65',v=>v.age>13&&v.age<65,'이건 할인 대상이 아닌 사람(14~64세)을 고르는 조건이에요.']]},
+ {t:'범퍼카',rule:'키가 110cm 이상 140cm 이하인 사람만 탈 수 있어요.',vars:'height: 키(cm)',pass:'탑승',people:[{height:105},{height:110},{height:125},{height:140},{height:150}],k:'range',ok:v=>v.height>=110&&v.height<=140,
+  opts:[['height >= 110 && height <= 140',v=>v.height>=110&&v.height<=140,'범위 안은 두 조건을 &&로 이어요. 110과 140도 포함돼요.'],
+        ['110 <= height <= 140',()=>true,'C는 수학처럼 읽지 않아요. (110 <= height)가 먼저 0이나 1이 되고, 0 <= 140, 1 <= 140은 항상 참이라 모두 통과해요.',v=>'('+(v.height>=110?1:0)+') <= 140'],
+        ['height >= 110 || height <= 140',v=>v.height>=110||v.height<=140,'||는 하나만 참이어도 돼요. 모든 키가 둘 중 하나는 만족해서 모두 통과해요.'],
+        ['height > 110 && height < 140',v=>v.height>110&&v.height<140,'경계값 110과 140이 빠졌어요. "이상, 이하"는 >=, <=예요.']]},
+ {t:'경품 추첨',rule:'번호표가 짝수인 사람에게 경품을 줘요.',vars:'n: 번호표',pass:'경품',people:[{n:4},{n:7},{n:10},{n:13},{n:22}],k:'eq',ok:v=>v.n%2===0,
+  opts:[['n % 2 == 0',v=>v.n%2===0,'2로 나눈 나머지가 0이면 짝수예요.'],
+        ['n / 2 == 0',v=>Math.trunc(v.n/2)===0,'/는 몫이에요. 4 / 2는 2라서 0이 아니에요. 0이나 1만 참이 돼요.'],
+        ['n % 2 == 1',v=>v.n%2===1,'나머지가 1이면 홀수예요. 반대로 골랐어요.'],
+        ['n % 2 = 0',()=>'err','계산 결과(n % 2)에는 값을 대입할 수 없어서 컴파일 오류가 나요. 비교는 ==예요.']]},
+ {t:'VIP 라운지',rule:'포인트가 1000 이상이고 회원(member가 1)인 사람만 들어갈 수 있어요.',vars:'point: 포인트, member: 회원이면 1',pass:'입장',people:[{point:1500,member:1},{point:1000,member:1},{point:2000,member:0},{point:800,member:1},{point:999,member:0}],k:'logic',ok:v=>v.point>=1000&&v.member===1,
+  opts:[['point >= 1000 && member == 1',v=>v.point>=1000&&v.member===1,'두 조건을 모두 만족해야 하니 &&, 1000도 포함이니 >=.'],
+        ['point >= 1000 || member == 1',v=>v.point>=1000||v.member===1,'||라서 회원이 아니어도, 포인트가 모자라도 들어가요.'],
+        ['point > 1000 && member == 1',v=>v.point>1000&&v.member===1,'포인트가 딱 1000인 회원이 못 들어가요.'],
+        ['point >= 1000 && !member',v=>v.point>=1000&&!v.member,'!member는 "회원이 아니다"예요. 회원이 아닌 사람만 들어가게 돼요.']]}
+];
+/* ---------- 3. switch 자판기: cases = [라벨, 출력|null, break?] ---------- */
+const CANS={'콜라':'#b5122b','사이다':'#1fa5a0','주스':'#ff9f1c','물':'#8ecae6'};
+const SLOTS=['콜라','사이다','주스','물'];
+const VEND=[
+ {v:'menu',val:'2',cases:[['1','콜라',1],['2','사이다',1],['3','주스',1],['4','물',1],['default','없는 메뉴',0]],ch:['사이다','콜라 사이다','사이다 주스','없는 메뉴'],k:'switch',
+  ex:'switch는 menu 값과 같은 case로 바로 가요. case 2에서 "사이다"를 출력하고 break를 만나 switch를 빠져나와요.'},
+ {v:'menu',val:'2',cases:[['1','콜라',1],['2','사이다',0],['3','주스',1],['4','물',1]],ch:['사이다 주스','사이다','사이다 주스 물','주스'],k:'break',
+  ex:'case 2에 break가 없어요! 멈추지 않고 아래 case 3으로 떨어져서(fall-through) "주스"까지 출력하고, case 3의 break에서 멈춰요.'},
+ {v:'menu',val:'5',cases:[['1','콜라',1],['2','사이다',1],['3','주스',1],['4','물',1],['default','없는 메뉴',0]],ch:['없는 메뉴','물','(출력 없음)','콜라'],k:'default',
+  ex:'5와 같은 case가 없으면 default로 가요. default는 if~else의 else와 비슷해요.'},
+ {v:'menu',val:'1',cases:[['1','콜라',0],['2','사이다',0],['3','주스',1],['4','물',1]],ch:['콜라 사이다 주스','콜라','콜라 사이다','콜라 사이다 주스 물'],k:'break',
+  ex:'case 1과 case 2에 break가 없어서 콜라, 사이다를 지나 case 3의 주스까지 출력한 뒤 break에서 멈춰요.'},
+ {v:'menu',val:'4',cases:[['1','콜라',1],['2','사이다',1],['3','주스',1]],ch:['(출력 없음)','물','없는 메뉴','주스'],k:'default',
+  ex:'자판기에 물이 있어도 코드에 case 4가 없어요. 맞는 case도 default도 없으면 switch 안에서 아무것도 실행하지 않고 지나가요.'},
+ {v:'grade',val:"'C'",cases:[["'A'",'콜라',1],["'B'",null,0],["'C'",'주스',1],['default','물',0]],ch:['주스','물','콜라 주스','(출력 없음)'],k:'switch',
+  ex:"case 'B':와 case 'C':처럼 case를 겹쳐 쓰면 둘 다 같은 코드를 실행해요. 'C'는 주스. switch에는 정수와 문자만 쓸 수 있어요(실수, 문자열은 안 돼요)."}
+];
+const DET={
+ if:{t:'if문',c:'var(--int)',lead:'조건이 참일 때만 실행할 문장을 정해요.',rows:[['모양','if (조건) 문장;'],['참/거짓','0이 아닌 값은 참, 0은 거짓'],['여러 문장','{ } 블록으로 묶어요']],
+  rules:['조건은 꼭 괄호 ( ) 안에 써요.','실행할 문장이 둘 이상이면 { }로 묶어요.'],warn:['if (조건); 처럼 괄호 뒤에 세미콜론을 붙이면 조건과 상관없이 아래 문장이 실행돼요.','중괄호 없이 두 줄을 들여쓰면 첫 줄만 if에 속해요.'],
+  code:'int temp = 30;\nif (temp > 25) {\n    printf("더워요\\n");\n}\nprintf("끝\\n");\n// 출력: 더워요\n//       끝'},
+ ifelse:{t:'if ~ else',c:'var(--int)',lead:'조건이 참이면 if 쪽, 거짓이면 else 쪽. 둘 중 하나는 반드시 실행돼요.',rows:[['모양','if (조건) 문장1; else 문장2;'],['실행','참 → 문장1만, 거짓 → 문장2만']],
+  rules:['else는 바로 위의 if와 짝이 돼요.','짝수/홀수, 합격/불합격처럼 둘로 나눌 때 써요.'],warn:['else 뒤에는 조건을 쓰지 않아요: else (x > 0) (X)'],
+  code:'int n = 7;\nif (n % 2 == 0)\n    printf("짝수\\n");\nelse\n    printf("홀수\\n");\n// 출력: 홀수'},
+ elseif:{t:'if ~ else if ~ else',c:'var(--int)',lead:'여러 조건을 위에서부터 차례로 검사해서 처음 참인 곳 하나만 실행해요.',rows:[['검사 순서','위 → 아래'],['실행','처음 참인 블록 하나만, 나머지는 건너뜀'],['else','모두 거짓일 때 실행 (생략 가능)']],
+  rules:['범위를 나눌 때는 큰 기준부터: >= 90, >= 80, >= 70 …','if만 여러 번 쓰면 서로 독립이라 참인 것이 전부 실행돼요.'],warn:['>= 60을 맨 위에 두면 95점도 D가 돼요.','else if 사이에 다른 문장을 끼우면 짝이 끊겨 오류가 나요.'],
+  code:'int score = 85;\nif (score >= 90) printf("A");\nelse if (score >= 80) printf("B");\nelse if (score >= 70) printf("C");\nelse printf("F");\n// 출력: B'},
+ rel:{t:'관계 연산자',c:'var(--dbl)',lead:'두 값을 비교해서 참(1) 또는 거짓(0)을 만들어요.',rows:[['a > b','a가 b보다 크다 (초과)'],['a >= b','크거나 같다 (이상)'],['a < b','작다 (미만)'],['a <= b','작거나 같다 (이하)'],['a == b','같다'],['a != b','같지 않다']],
+  rules:['"이상, 이하"는 경계값 포함 → >=, <=','"초과, 미만"은 경계값 제외 → >, <'],warn:['=>나 =<처럼 순서를 바꾸면 오류예요.','경계값(딱 120, 딱 0)을 넣어서 꼭 확인해 보세요.'],
+  code:'int h = 120;\nprintf("%d %d\\n", h >= 120, h > 120);\n// 출력: 1 0'},
+ logic:{t:'논리 연산자',c:'var(--dbl)',lead:'조건 여러 개를 하나로 묶어요.',rows:[['A && B','그리고: 둘 다 참일 때만 참'],['A || B','또는: 하나라도 참이면 참'],['!A','아니다: 참과 거짓을 뒤집기']],
+  rules:['"~이고, ~이면서" → &&','"~이거나, 또는" → ||','범위 안: x >= 110 && x <= 140','범위 밖: x < 110 || x > 140'],warn:['&를 하나만 쓰면 다른 연산(비트 연산)이에요. &&처럼 두 개!','&&는 앞이 거짓이면 뒤는 검사하지 않아요.'],
+  code:'int age = 15, h = 130;\nif (age >= 13 && h >= 140) printf("탑승");\nelse printf("탑승 불가");\n// 출력: 탑승 불가'},
+ eq:{t:'= 와 ==',c:'var(--chr)',lead:'=는 대입, ==는 비교예요. 조건문에서 가장 많이 하는 실수예요.',rows:[['x = 0','x에 0을 넣어요. 식의 값은 0 (거짓)'],['x == 0','x가 0인지 비교해요. 같으면 1 (참)'],['x = 5','x에 5를 넣어요. 식의 값은 5 (0이 아니니 참)']],
+  rules:['조건 안에서는 거의 항상 ==를 써요.','상수를 왼쪽에 쓰는 습관(0 == x)도 있어요. 실수로 0 = x라고 쓰면 오류로 잡혀요.'],warn:['if (x = 0)은 컴파일이 되어 버려서 실수를 찾기 어려워요.','n % 2 = 0처럼 계산 결과에 대입하면 컴파일 오류예요.'],
+  code:'int x = 5;\nif (x = 0) printf("영");\nelse printf("영 아님");\nprintf(" x=%d\\n", x);\n// 출력: 영 아님 x=0'},
+ range:{t:'범위 조건 쓰기',c:'var(--chr)',lead:'수학처럼 110 <= h <= 140으로 쓰면 C에서는 원하는 대로 동작하지 않아요.',rows:[['C가 읽는 순서','(110 <= h) <= 140'],['앞부분 결과','0 또는 1'],['그래서','0 <= 140, 1 <= 140 → 항상 참'],['올바른 식','h >= 110 && h <= 140']],
+  rules:['범위는 &&로 두 조건을 이어요.'],warn:['컴파일 오류가 나지 않아서 실수를 알아채기 어려워요.'],
+  code:'int h = 150;\nif (110 <= h <= 140) printf("통과");   // 잘못된 식\n// 출력: 통과  (150인데도!)'},
+ switch:{t:'switch ~ case',c:'var(--yes)',lead:'변수가 정확히 어떤 값인지에 따라 갈라질 때 써요. 메뉴 번호, 학점 문자 같은 경우에 편해요.',rows:[['모양','switch (변수) { case 값: 문장; break; … default: 문장; }'],['비교','변수 == case 값 (같은지만 비교)'],['쓸 수 있는 값','정수, 문자 (실수, 문자열은 안 됨)']],
+  rules:['case 뒤에는 상수와 콜론(:)을 써요: case 1:',"여러 값이 같은 일을 하면 case를 겹쳐 써요: case 'B': case 'C':"],warn:['case x > 3: 처럼 범위나 조건은 쓸 수 없어요. 그럴 땐 if를 써요.','같은 case 값을 두 번 쓰면 오류예요.'],
+  code:"char g = 'C';\nswitch (g) {\n    case 'A': printf(\"콜라\"); break;\n    case 'B':\n    case 'C': printf(\"주스\"); break;\n    default:  printf(\"물\");\n}\n// 출력: 주스"},
+ break:{t:'break와 fall-through',c:'var(--yes)',lead:'switch는 맞는 case에서 시작해서 break를 만날 때까지 아래로 계속 실행해요.',rows:[['break 있음','그 case만 실행하고 switch를 빠져나감'],['break 없음','다음 case의 문장까지 이어서 실행 (fall-through)']],
+  rules:['case마다 끝에 break를 쓰는 습관을 들여요.','일부러 이어서 실행하고 싶을 때만 break를 빼요.'],warn:['break를 빠뜨리면 원하지 않는 출력이 여러 개 나와요.'],
+  code:'int menu = 2;\nswitch (menu) {\n    case 1: printf("콜라 ");\n    case 2: printf("사이다 ");\n    case 3: printf("주스 "); break;\n}\n// 출력: 사이다 주스'},
+ default:{t:'default',c:'var(--yes)',lead:'어떤 case와도 맞지 않을 때 실행돼요. if~else의 else와 비슷해요.',rows:[['있을 때','맞는 case가 없으면 default 실행'],['없을 때','맞는 case가 없으면 아무것도 안 함']],
+  rules:['잘못된 입력 처리("없는 메뉴")에 써요.','보통 맨 마지막에 써요.'],warn:['default를 빼먹으면 잘못된 입력이 들어와도 아무 반응이 없어요.'],
+  code:'int menu = 5;\nswitch (menu) {\n    case 1: printf("콜라"); break;\n    default: printf("없는 메뉴");\n}\n// 출력: 없는 메뉴'}
+};
+DET.mod={t:'나머지 연산자 %',c:'var(--dbl)',lead:'a % b 는 a를 b로 나눈 나머지예요. 짝수·홀수, 배수를 가릴 때 써요.',rows:[['7 % 2','1 → 홀수'],['10 % 2','0 → 짝수'],['9 % 3','0 → 3의 배수'],['0 % 2','0 → 0도 짝수']],
+  rules:['짝수: n % 2 == 0','홀수: n % 2 == 1 (또는 n % 2 != 0)','k의 배수: n % k == 0'],warn:['%는 정수에만 써요. 실수(double)에는 쓸 수 없어요.','n % 0 은 0으로 나누기라 오류예요.'],
+  code:'if (n % 2 == 0)\n    printf("짝수");\nelse\n    printf("홀수");'};
+const CARDS=[['if','if문'],['ifelse','if ~ else'],['elseif','else if 순서'],['rel','관계 연산자'],['logic','논리 연산자'],['mod','나머지 연산자 %'],['eq','= 와 =='],['range','범위 조건'],['switch','switch ~ case'],['break','break 빠뜨리기'],['default','default']];
+const MODES={
+ flow:{name:'갈림길 추적',data:FLOW,unit:'문제',intro:'변수 값이 공처럼 조건 갈림길을 굴러가요. 코드를 읽고 출력 결과를 먼저 예상해서 고르세요(클릭 또는 1~4 키). 고르면 공이 실제로 굴러가며 조건마다 참/거짓을 보여 줘요. '+FLOW.length+'문제를 풀면 끝!'},
+ switch:{name:'레일 전환기',data:null,unit:'스테이지',sec:'rail',intro:'여러분이 선로 전환수예요! 번호판을 단 열차가 갈림길 앞에 멈추면, 코드의 조건을 읽고 레버를 당기세요. 조건이 참이면 "참 ↗ 위 선로로", 거짓이면 "거짓 → 직진"(키보드 1, 2). 틀리면 하트를 잃고 설명이 나와요. 실수 없이 스테이지를 통과하면 ⭐⭐⭐와 하트 +1. 7스테이지를 깨거나 하트 5개를 다 쓰면 끝!'},
+ rail:{name:'선로 설계',data:null,unit:'스테이지',sec:'rail',intro:'이번엔 조건을 직접 써요! 안내판의 규칙대로 if 조건의 ▲▼ 숫자와 기호를 바꾸고 ▶ 열차 출발을 누르세요. 번호판을 단 열차들이 하나씩 갈림길을 지나며 조건이 참이면 위 선로로, 거짓이면 직진해요. 모든 열차가 맞는 역에 도착하면 클리어! 틀리면 하트를 잃어요. 한 번에 성공하면 ⭐⭐⭐와 하트 +1. 7스테이지를 깨거나 하트 5개를 다 쓰면 끝!'},
+ gate:{name:'입장 게이트',data:GATE,unit:'라운드',intro:'안내판의 규칙을 조건식으로 바꿔 게이트에 넣으세요. 고른 조건식으로 손님 5명이 실제로 검사를 받아요. 규칙과 다르게 처리되는 손님이 있으면 빨간 표시가 떠요. '+GATE.length+'라운드를 마치면 끝!'},
+ vend:{name:'switch 자판기',data:VEND,unit:'라운드',intro:'switch 코드로 움직이는 자판기예요. 입력값을 넣었을 때 어떤 음료가 나올지 고르세요. break가 빠진 곳을 조심! '+VEND.length+'라운드를 마치면 끝!'}
+};
+
+const stage=$('stage'),ov=$('ov'),note=$('note'),det=$('det');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S={mode:'flow',run:false,busy:false,i:0,score:0,right:0,streak:0,tok:0,log:[]};
+let onNext=null,onMore=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,RM?ms/3:ms));
+const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function codeNodes(src){const out=[];src.split('\n').forEach((ln,i)=>{if(i)out.push('\n');const k=ln.indexOf('//');if(k<0)out.push(ln);else out.push(ln.slice(0,k),mk('span',ln.slice(k),'cm'))});return out}
+function renderCode(ol,lines){ol.replaceChildren(...lines.map((l,j)=>{const li=mk('li');li.dataset.id=l.id;li.append(mk('span',String(j+1),'ln'),mk('span',l.t));return li}))}
+function hl(ol,id){ol.querySelectorAll('li').forEach(li=>li.classList.toggle('now',li.dataset.id===id));const n=ol.querySelector('.now');if(n)n.scrollIntoView({block:'nearest'})}
+function pop(x,y,txt){const p=mk('div',txt,'pop');p.style.left=x+'px';p.style.top=y+'px';p.style.transform='translate(-50%,0)';stage.append(p);setTimeout(()=>p.remove(),820)}
+function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
+function hud(){$('score').textContent=S.score;const M=MODES[S.mode];$('prog').textContent=Math.min(S.i+1,M.data.length)+'/'+M.data.length+M.unit}
+function addLog(code,ok,txt){
+  S.log.unshift([code,ok,txt]);S.log.length=Math.min(S.log.length,6);
+  $('log').replaceChildren(...S.log.map(([c,g,t])=>{const li=mk('li'),r=mk('span',g?'맞음':'틀림','r');r.style.background=g?'var(--yes)':'var(--no)';li.append(r,mk('code',c),' '+t);return li}));
+}
+function grade(ok,pts){if(ok){const g=pts+Math.min(S.streak,5)*2;S.score+=g;S.streak++;S.right++;pop(stage.clientWidth/2,stage.clientHeight*.4,'+'+g+(S.streak>2?'  '+S.streak+'연속':''))}else{S.streak=0;shake()}hud()}
+function choices(box,list,onPick){
+  box.replaceChildren(...shuffle(list.slice()).map((c,i)=>{const b=mk('button');b.append(mk('span',String(i+1),'k'),c);b.dataset.v=c;b.addEventListener('click',()=>onPick(c));return b}));
+}
+function markChoices(box,right,picked){box.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.v===right)b.classList.add('good');else if(b.dataset.v===picked)b.classList.add('bad')})}
+
+/* ---------- note & detail ---------- */
+function showNote(o){
+  note.style.setProperty('--c',o.c);$('nHead').textContent=o.head;$('nBody').replaceChildren(...o.body);
+  $('nCode').hidden=!o.code;if(o.code)$('nCode').replaceChildren(...codeNodes(o.code));
+  $('nHint').textContent=o.hint||'';$('next').textContent=o.btn;onNext=o.next;
+  $('nMore').hidden=!o.more;if(o.more){$('nMore').textContent=o.more[0];onMore=o.more[1]}
+  note.hidden=false;note.scrollTop=0;$('next').focus({preventScroll:true});
+}
+function showDetail(d){
+  det.style.setProperty('--c',d.c);det.replaceChildren();
+  const h=mk('div',null,'dh'),h2=mk('h2',d.t),x=mk('button','닫기','btn x');h2.id='dT';x.addEventListener('click',()=>{det.hidden=true});h.append(h2);
+  const vk=Object.keys(VIDEOS).find(k=>DET[k]===d);
+  if(vk){const vb=mk('button','🎬 영상 강의 '+vLen(VIDEOS[vk]),'btn vbtn');vb.addEventListener('click',()=>vOpen(vk));h.append(vb)}
+  h.append(x);
+  const tb=mk('table');for(const [a,b] of d.rows){const tr=mk('tr');tr.append(mk('th',a),mk('td',b));tb.append(tr)}
+  const list=a=>{const u=mk('ul');for(const s of a)u.append(mk('li',s));return u};
+  const pre=mk('pre');pre.append(...codeNodes(d.code));
+  det.append(h,mk('p',d.lead),tb,mk('h3','이렇게 써요'),list(d.rules),mk('h3','주의할 점'),list(d.warn),mk('h3','예제'),pre);
+  det.hidden=false;det.scrollTop=0;x.focus({preventScroll:true});
+  if(innerWidth<860)stage.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+/* ================= 영상 강의 ================= */
+const vc=src=>src.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\[\[(\w+):(.*?)\|(.*?)\]\]/g,'<span data-p="$1" data-l="$3">$2</span>');
+/* 장면 = {ch:장 이름, s:처음 화면, lines:[[자막, 바뀔 화면, 읽을 문장(생략하면 자막)]]}
+   화면: title, code(VCODE 키), hi[], vars{이름:값 또는 [자료형,값]}, vhi[], chips[[큰 글씨, 설명, 색]], note, calc, calcNo, out[] */
+const COL={int:'var(--int)',double:'var(--dbl)',char:'var(--chr)'};
+const VCODE={
+ if1:vc('int temp = 30;\nif ([[hot:temp > 25|조건]]) {\n    [[s1:printf("더워요\\n");|참이면 실행]]\n}\n[[s2:printf("끝\\n");|항상 실행]]'),
+ if2:vc('int temp = 20;\nif ([[hot:temp > 25|조건]]) {\n    [[bad:printf("더워요\\n");|건너뜀]]\n}\n[[s2:printf("끝\\n");|항상 실행]]'),
+ if3:vc('int temp = 20;\nif (temp > 25)[[bad:;|세미콜론!]]\n    [[hot:printf("더워요\\n");|if와 상관없음]]'),
+ if4:vc('int temp = 20;\nif (temp > 25)\n    printf("더워요\\n");\n    [[bad:printf("물 마셔요\\n");|if 밖!]]'),
+ ie1:vc('int n = 7;\nif ([[hot:n % 2 == 0|조건]])\n    [[int:printf("짝수\\n");|참일 때]]\nelse\n    [[dbl:printf("홀수\\n");|거짓일 때]]'),
+ ie2:vc('if (n > 0)\n    printf("양수");\n[[bad:else (n < 0)|조건 쓰면 오류!]]\n    printf("음수");'),
+ ei1:vc('int score = 85;\nif ([[s1:score >= 90|①]]) printf("A");\nelse if ([[s2:score >= 80|②]]) printf("B");\nelse if ([[s3:score >= 70|③]]) printf("C");\n[[s4:else|모두 거짓이면]] printf("F");'),
+ ei2:vc('int score = 95;\nif ([[bad:score >= 60|맨 위에?]]) printf("D");\nelse if ([[s2:score >= 90|여기까지 못 와요]]) printf("A");'),
+ ei3:vc('int score = 95;\nif ([[s1:score >= 90|참]]) printf("A");\nif ([[s2:score >= 80|참]]) printf("B");\nif ([[s3:score >= 70|참]]) printf("C");'),
+ rel1:vc('int h = 120;\nprintf("%d %d", [[int:h >= 120|이상]], [[dbl:h > 120|초과]]);'),
+ lg1:vc('int age = 15, h = 130;\nif ([[int:age >= 13|조건 A]] [[hot:&&|그리고]] [[dbl:h >= 140|조건 B]])\n    printf("탑승");\nelse\n    printf("탑승 불가");'),
+ lg2:vc('int rain = 0;\nif ([[hot:!rain|비가 안 오면]])\n    printf("소풍");'),
+ md1:vc('if ([[ok:n % 2 == 0|나머지가 0?]])\n    printf("짝수");\nelse\n    printf("홀수");'),
+ eq1:vc('int x = 5;\nif ([[bad:x = 0|비교가 아니라 대입!]]) printf("영");\nelse printf("영 아님");\nprintf(" x=%d", x);'),
+ eq2:vc('int x = 3;\nif ([[bad:x = 5|대입!]]) printf("다섯");'),
+ eq3:vc('if ([[ok:0 == x|상수를 왼쪽에]]) printf("영");\nif ([[bad:0 = x|바로 오류로 잡힘]]) printf("영");'),
+ rg1:vc('int h = 150;\nif ([[bad:110 <= h <= 140|수학식 그대로]])\n    printf("통과");'),
+ rg2:vc('int h = 150;\nif ([[int:h >= 110|110 이상]] [[hot:&&|그리고]] [[dbl:h <= 140|140 이하]])\n    printf("통과");'),
+ sw1:vc("char g = 'C';\nswitch ([[hot:g|검사할 값]]) {\n  [[s1:case 'A':|g == 'A'?]] printf(\"콜라\"); break;\n  [[s2:case 'B':|g == 'B'?]]\n  [[s3:case 'C':|g == 'C'?]] printf(\"주스\"); break;\n  [[bad:default:|모두 아니면]] printf(\"물\");\n}"),
+ bk1:vc('int menu = 2;\nswitch (menu) {\n  [[s1:case 1: printf("콜라 ");|①]]\n  [[s2:case 2: printf("사이다 ");|② 여기서 시작]]\n  [[s3:case 3: printf("주스 ");|③ 이어서!]] [[ok:break;|여기서 탈출]]\n}'),
+ bk2:vc('int menu = 2;\nswitch (menu) {\n  case 1: printf("콜라 "); [[ok:break;|]]\n  [[s2:case 2: printf("사이다 ");|여기서 시작]] [[ok:break;|바로 탈출]]\n  case 3: printf("주스 "); break;\n}'),
+ df1:vc('int menu = 5;\nswitch (menu) {\n  [[s1:case 1: printf("콜라"); break;|5 == 1?]]\n  [[s2:case 2: printf("주스"); break;|5 == 2?]]\n  [[ok:default: printf("없는 메뉴");|모두 아니면]]\n}'),
+ df2:vc('int menu = 5;\nswitch (menu) {\n  [[s1:case 1: printf("콜라"); break;|5 == 1?]]\n  [[s2:case 2: printf("주스"); break;|5 == 2?]]\n}')
+};
+const VIDEOS={
+ if:{t:'if문',scenes:[
+  {ch:'시작',s:{title:{h:'if문',lines:['조건이 참일 때만 실행']}},lines:[
+   ['프로그램이 상황에 따라 다르게 움직이게 하려면 if문을 써요.'],
+   ['"만약 ~라면"이라는 뜻이에요.',null,'만약 무엇무엇이라면, 이라는 뜻이에요.']]},
+  {ch:'모양',s:{code:'if1',vars:{temp:'30'},out:[]},lines:[
+   ['if 다음 괄호 안에 조건을 써요.',{hi:['hot']}],
+   ['temp가 30이니까 30 > 25는 참!',{hi:['hot'],calc:'30 > 25  → 참'},'temp가 30이니까 30은 25보다 크다. 참!'],
+   ['조건이 참이면 중괄호 { } 안의 문장을 실행해요.',{hi:['s1'],out:['더워요']},'조건이 참이면 중괄호 안의 문장을 실행해요.'],
+   ['중괄호 밖의 문장은 if와 상관없이 실행돼요.',{hi:['s2'],out:['더워요','끝']}]]},
+  {ch:'거짓이면',s:{code:'if2',vars:{temp:'20'},out:[]},lines:[
+   ['temp가 20이라면?',{vhi:['temp']}],
+   ['20 > 25는 거짓이에요.',{hi:['hot'],calc:'20 > 25  → 거짓',calcNo:true},'20은 25보다 크다, 는 거짓이에요.'],
+   ['그러면 중괄호 안은 건너뛰고, 끝만 출력돼요.',{hi:['bad','s2'],out:['끝']}]]},
+  {ch:'참과 거짓',s:{chips:[]},lines:[
+   ['C에서는 0이 아닌 값은 모두 참, 0만 거짓이에요.',{chips:[['5','참','ok'],['-1','참','ok'],['0','거짓','bad']]}],
+   ['조건식의 결과도 참이면 1, 거짓이면 0이라는 숫자예요.',{chips:[['5','참','ok'],['-1','참','ok'],['0','거짓','bad'],['3 > 1','→ 1','ok'],['3 < 1','→ 0','bad']]}]]},
+  {ch:'주의할 점',s:{code:'if3',vars:{temp:'20'},out:[]},lines:[
+   ['괄호 뒤에 세미콜론을 붙이면 어떻게 될까요?',{hi:['bad']}],
+   ['if는 그 빈 문장만 책임지고 끝나요.',{hi:['bad']}],
+   ['그래서 printf는 조건과 상관없이 실행돼요. 20도인데 더워요!',{hi:['hot'],out:['더워요']},'그래서 프린트에프는 조건과 상관없이 실행돼요. 20도인데 더워요!']]},
+  {s:{code:'if4',vars:{temp:'20'},out:[]},lines:[
+   ['중괄호 없이 두 줄을 들여 쓰면, 첫 줄만 if에 속해요.'],
+   ['두 번째 줄은 if 밖이라 항상 실행돼요.',{hi:['bad'],out:['물 마셔요']}],
+   ['들여쓰기는 눈에만 보일 뿐이에요. 두 줄 이상이면 꼭 중괄호로 묶으세요!']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['if (조건) { 문장; }','0이 아니면 참 · 0이면 거짓','괄호 뒤 세미콜론 ✕','두 줄 이상은 { }']}},lines:[
+   ['정리할게요. 조건이 참일 때만 중괄호 안을 실행해요.'],
+   ['괄호 뒤 세미콜론은 금지, 두 줄 이상이면 중괄호!']]}
+ ]},
+ ifelse:{t:'if ~ else',scenes:[
+  {ch:'시작',s:{title:{h:'if ~ else',lines:['참이면 if 쪽, 거짓이면 else 쪽','둘 중 하나는 반드시 실행']}},lines:[
+   ['조건이 참일 때와 거짓일 때 할 일이 다르면 else를 붙여요.'],
+   ['else는 "그렇지 않으면"이라는 뜻이에요.',null,'엘스는, 그렇지 않으면, 이라는 뜻이에요.']]},
+  {ch:'짝수 · 홀수',s:{code:'ie1',vars:{n:'7'},out:[]},lines:[
+   ['n이 7이면 7 % 2는 1. 1 == 0은 거짓이에요.',{hi:['hot'],calc:'7 % 2 == 0  →  1 == 0  → 거짓',calcNo:true},'n이 7이면 7을 2로 나눈 나머지는 1. 1은 0과 같지 않으니 거짓이에요.'],
+   ['그래서 else 쪽, 홀수가 출력돼요.',{hi:['dbl'],out:['홀수']},'그래서 엘스 쪽, 홀수가 출력돼요.'],
+   ['n이 8이라면 조건이 참이라 if 쪽, 짝수만 출력돼요.',{vars:{n:'8'},hi:['int'],calc:'8 % 2 == 0  →  0 == 0  → 참',calcNo:false,out:['짝수']},'n이 8이라면 나머지가 0이라 참. 이프 쪽, 짝수만 출력돼요.'],
+   ['if 쪽과 else 쪽 중 정확히 하나만 실행돼요. 둘 다 실행되거나, 둘 다 안 되는 일은 없어요.',null,'이프 쪽과 엘스 쪽 중 정확히 하나만 실행돼요. 둘 다 실행되거나, 둘 다 안 되는 일은 없어요.']]},
+  {ch:'주의할 점',s:{code:'ie2'},lines:[
+   ['else 뒤에는 조건을 쓰지 않아요.',{hi:['bad']},'엘스 뒤에는 조건을 쓰지 않아요.'],
+   ['else는 "위 조건이 거짓인 나머지 전부"라는 뜻이니까요.',null,'엘스는, 위 조건이 거짓인 나머지 전부, 라는 뜻이니까요.'],
+   ['조건이 더 필요하면 else if를 써요. 다음 영상에서 볼게요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['if (조건) 문장1;','else 문장2;','참 → 문장1만 · 거짓 → 문장2만','else 뒤에 조건 ✕']}},lines:[
+   ['정리할게요. 둘로 나눌 때는 if ~ else. 정확히 하나만 실행돼요.',null,'정리할게요. 둘로 나눌 때는 이프 엘스. 정확히 하나만 실행돼요.']]}
+ ]},
+ elseif:{t:'else if 순서',scenes:[
+  {ch:'시작',s:{title:{h:'if ~ else if ~ else',lines:['위에서부터 차례로 검사','처음 참인 곳 하나만 실행']}},lines:[
+   ['조건이 세 개 이상이면 else if로 이어요.']]},
+  {ch:'학점 매기기',s:{code:'ei1',vars:{score:'85'},out:[]},lines:[
+   ['위에서부터 하나씩 검사해요. 85 >= 90은 거짓.',{hi:['s1'],calc:'85 >= 90  → 거짓',calcNo:true},'위에서부터 하나씩 검사해요. 85는 90보다 크거나 같다, 거짓.'],
+   ['다음, 85 >= 80은 참! B를 출력해요.',{hi:['s2'],calc:'85 >= 80  → 참',calcNo:false,out:['B']},'다음, 85는 80보다 크거나 같다, 참! B를 출력해요.'],
+   ['참인 곳을 찾으면 그 블록만 실행하고, 아래는 검사하지도 않고 건너뛰어요.',{hi:['s2']}],
+   ['모두 거짓이면 마지막 else가 실행돼요.',{hi:['s4'],calc:null,out:null},'모두 거짓이면 마지막 엘스가 실행돼요.']]},
+  {ch:'순서 실수',s:{code:'ei2',vars:{score:'95'},out:[]},lines:[
+   ['순서를 거꾸로 써 볼까요? 60점 기준이 맨 위에 있어요.'],
+   ['95 >= 60이 먼저 참이 되어 D! A까지 가지도 못해요.',{hi:['bad'],calc:'95 >= 60  → 참  → D',calcNo:true,out:['D']},'95는 60보다 크거나 같다가 먼저 참이 되어 D! A까지 가지도 못해요.'],
+   ['범위를 나눌 때는 큰 기준부터 써야 해요.']]},
+  {ch:'if만 여러 개',s:{code:'ei3',vars:{score:'95'},out:[]},lines:[
+   ['else 없이 if만 여러 번 쓰면 어떨까요?',null,'엘스 없이 이프만 여러 번 쓰면 어떨까요?'],
+   ['if들은 서로 독립이라, 참인 것이 모두 실행돼요.',{hi:['s1','s2','s3'],out:['ABC']},'이프들은 서로 독립이라, 참인 것이 모두 실행돼요.'],
+   ['하나만 고르려면 else if로 이어야 해요.',null,'하나만 고르려면 엘스 이프로 이어야 해요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['위 → 아래 차례로 검사','처음 참인 곳 하나만 실행','범위는 큰 기준부터','if만 여러 개 → 모두 검사']}},lines:[
+   ['정리할게요. else if는 위에서부터, 처음 참인 곳 하나만!',null,'정리할게요. 엘스 이프는 위에서부터, 처음 참인 곳 하나만!'],
+   ['범위를 나눌 때는 큰 기준부터 쓰세요.']]}
+ ]},
+ rel:{t:'관계 연산자',scenes:[
+  {ch:'시작',s:{title:{h:'관계 연산자',lines:['두 값을 비교','→ 참(1) 또는 거짓(0)']}},lines:[
+   ['두 값을 비교하는 연산자를 관계 연산자라고 해요.'],['결과는 참이면 1, 거짓이면 0이에요.']]},
+  {ch:'여섯 가지',s:{chips:[]},lines:[
+   ['크다, 크거나 같다.',{chips:[['>','크다 · 초과','int'],['>=','크거나 같다 · 이상','int']]}],
+   ['작다, 작거나 같다.',{chips:[['>','크다 · 초과','int'],['>=','크거나 같다 · 이상','int'],['<','작다 · 미만','dbl'],['<=','작거나 같다 · 이하','dbl']]}],
+   ['같다는 == , 같지 않다는 != 예요.',{chips:[['>','크다 · 초과','int'],['>=','크거나 같다 · 이상','int'],['<','작다 · 미만','dbl'],['<=','작거나 같다 · 이하','dbl'],['==','같다','chr'],['!=','같지 않다','chr']]},'같다는 이퀄 두 개, 같지 않다는 느낌표 이퀄이에요.']]},
+  {ch:'경계값',s:{code:'rel1',vars:{h:'120'},out:[]},lines:[
+   ['키 120 이상만 탈 수 있는 놀이기구가 있어요. h가 딱 120이라면?'],
+   ['h >= 120은 참, 1이에요.',{hi:['int'],calc:'120 >= 120  → 참 (1)'},'h는 120보다 크거나 같다. 참, 1이에요.'],
+   ['h > 120은 거짓, 0이에요.',{hi:['dbl'],calc:'120 > 120  → 거짓 (0)',calcNo:true,out:['1 0']},'h는 120보다 크다. 거짓, 0이에요.'],
+   ['이상 · 이하는 경계값을 포함하고, 초과 · 미만은 빼요.',null,'이상과 이하는 경계값을 포함하고, 초과와 미만은 빼요.'],
+   ['그래서 조건을 쓴 뒤에는 꼭 경계값을 넣어 확인해 보세요.']]},
+  {ch:'주의할 점',s:{chips:[['=>','오류','bad'],['=<','오류','bad'],['>=','OK','ok'],['<=','OK','ok']]},lines:[
+   ['기호 순서를 바꿔 쓰면 오류예요. 부등호가 앞, = 가 뒤!',null,'기호 순서를 바꿔 쓰면 오류예요. 부등호가 앞, 이퀄이 뒤!']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['>  >=  <  <=  ==  !=','이상·이하 → >= <= (경계 포함)','초과·미만 → > < (경계 제외)']}},lines:[
+   ['정리할게요. 이상, 이하는 이퀄이 붙고, 초과, 미만은 안 붙어요.'],['경계값으로 꼭 확인하세요!']]}
+ ]},
+ logic:{t:'논리 연산자',scenes:[
+  {ch:'시작',s:{title:{h:'논리 연산자',lines:['&&  그리고','||  또는','!   아니다']}},lines:[
+   ['조건 여러 개를 하나로 묶을 때 논리 연산자를 써요.']]},
+  {ch:'&& 그리고',s:{code:'lg1',vars:{age:'15',h:'130'},out:[]},lines:[
+   ['13세 이상이고, 키 140 이상이어야 탈 수 있다면?'],
+   ['두 조건을 &&로 이어요. 둘 다 참일 때만 참이에요.',{hi:['hot']},'두 조건을 앤드 앤드로 이어요. 둘 다 참일 때만 참이에요.'],
+   ['age >= 13은 참.',{hi:['int'],calc:'15 >= 13  → 참'},'에이지는 13보다 크거나 같다. 참.'],
+   ['h >= 140은 거짓.',{hi:['dbl'],calc:'130 >= 140  → 거짓',calcNo:true},'h는 140보다 크거나 같다. 거짓.'],
+   ['참 그리고 거짓은 거짓. 그래서 탑승 불가!',{hi:['hot'],calc:'참 && 거짓  → 거짓',out:['탑승 불가']}]]},
+  {ch:'&& 와 ||',s:{chips:[]},lines:[
+   ['&&는 둘 다 참일 때만 참.',{chips:[['참 && 참','참','ok'],['참 && 거짓','거짓','bad'],['거짓 && 거짓','거짓','bad']]},'앤드 앤드는 둘 다 참일 때만 참.'],
+   ['||는 하나라도 참이면 참이에요.',{chips:[['참 || 참','참','ok'],['참 || 거짓','참','ok'],['거짓 || 거짓','거짓','bad']]},'오알 오알은 하나라도 참이면 참이에요.'],
+   ['범위 안은 &&, 범위 밖은 ||로 써요.',{chips:[['x >= 110 && x <= 140','범위 안','int'],['x < 110 || x > 140','범위 밖','dbl']]},'범위 안은 앤드 앤드, 범위 밖은 오알 오알로 써요.']]},
+  {ch:'! 아니다',s:{code:'lg2',vars:{rain:'0'},out:[]},lines:[
+   ['느낌표는 참과 거짓을 뒤집어요.',{hi:['hot']}],
+   ['rain이 0, 거짓이니까 !rain은 참. 소풍!',{hi:['hot'],calc:'!0  → 참',out:['소풍']},'레인이 0, 거짓이니까 낫 레인은 참. 소풍!']]},
+  {ch:'주의할 점',s:{chips:[['&','✕','bad'],['&&','OK','ok'],['|','✕','bad'],['||','OK','ok']]},lines:[
+   ['&나 |를 하나만 쓰면 전혀 다른 연산이 돼요. 꼭 두 개!',null,'앤드나 오알 기호를 하나만 쓰면 전혀 다른 연산이 돼요. 꼭 두 개!'],
+   ['그리고 &&는 앞이 거짓이면 뒤는 아예 검사하지 않아요.',null,'그리고 앤드 앤드는 앞이 거짓이면 뒤는 아예 검사하지 않아요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['A && B : 둘 다 참일 때만','A || B : 하나라도 참이면','!A : 뒤집기','기호는 두 개씩!']}},lines:[
+   ['정리할게요. "그리고"는 &&, "또는"은 ||, "아니다"는 !.',null,'정리할게요. 그리고는 앤드 앤드, 또는은 오알 오알, 아니다는 느낌표.']]}
+ ]},
+ mod:{t:'나머지 연산자 %',scenes:[
+  {ch:'시작',s:{title:{h:'나머지 연산자 %',lines:['a % b = a를 b로 나눈 나머지']}},lines:[
+   ['%는 나머지를 구하는 연산자예요.',null,'퍼센트 기호는 나머지를 구하는 연산자예요.']]},
+  {ch:'계산',s:{chips:[]},lines:[
+   ['7을 2로 나누면 몫 3, 나머지 1. 그래서 7 % 2는 1.',{chips:[['7 % 2','1','int']]},'7을 2로 나누면 몫 3, 나머지 1. 그래서 7을 2로 나눈 나머지는 1.'],
+   ['10 % 2는 0, 9 % 3도 0이에요.',{chips:[['7 % 2','1','int'],['10 % 2','0','int'],['9 % 3','0','int']]},'10을 2로 나눈 나머지는 0, 9를 3으로 나눈 나머지도 0이에요.'],
+   ['0 % 2도 0. 0도 짝수예요.',{chips:[['7 % 2','1','int'],['10 % 2','0','int'],['9 % 3','0','int'],['0 % 2','0','int']]},'0을 2로 나눈 나머지도 0. 0도 짝수예요.']]},
+  {ch:'짝수 · 홀수',s:{code:'md1',vars:{n:'10'},out:[]},lines:[
+   ['2로 나눈 나머지가 0이면 짝수, 1이면 홀수예요.',{hi:['ok']}],
+   ['n이 10이면 나머지 0, 짝수.',{hi:['ok'],calc:'10 % 2 = 0  → 짝수',out:['짝수']}],
+   ['n이 7이면 나머지 1, 홀수.',{vars:{n:'7'},calc:'7 % 2 = 1  → 홀수',calcNo:true,out:['홀수']}]]},
+  {ch:'배수',s:{chips:[['9 % 3 == 0','3의 배수 ✓','ok'],['10 % 3 == 0','아님 (나머지 1)','bad']]},lines:[
+   ['k의 배수인지는 n % k == 0으로 검사해요.',null,'k의 배수인지는, n을 k로 나눈 나머지가 0인지로 검사해요.'],
+   ['9는 3으로 나누어떨어지니 3의 배수, 10은 아니에요.']]},
+  {ch:'주의할 점',s:{chips:[['7.5 % 2','✕ 실수','bad'],['n % 0','✕ 0으로 나누기','bad']]},lines:[
+   ['%는 정수에만 써요. 실수에는 쓸 수 없어요.',null,'나머지 연산자는 정수에만 써요. 실수에는 쓸 수 없어요.'],
+   ['그리고 0으로 나누면 오류예요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['짝수: n % 2 == 0','홀수: n % 2 == 1','k의 배수: n % k == 0']}},lines:[
+   ['정리할게요. 짝수, 홀수, 배수는 나머지로 가려요.']]}
+ ]},
+ eq:{t:'= 와 ==',scenes:[
+  {ch:'시작',s:{title:{h:'= 와 ==',lines:['=  넣기 (대입)','== 같은지 비교']}},lines:[
+   ['조건문에서 가장 많이 하는 실수예요.']]},
+  {ch:'차이',s:{chips:[['x = 0','x에 0을 넣기','dbl'],['x == 0','x가 0인지 비교','int']]},lines:[
+   ['= 하나는 오른쪽 값을 왼쪽에 넣는 대입이에요.',null,'이퀄 하나는 오른쪽 값을 왼쪽에 넣는 대입이에요.'],
+   ['== 두 개는 같은지 비교해요. 같으면 1, 다르면 0.',null,'이퀄 두 개는 같은지 비교해요. 같으면 1, 다르면 0.']]},
+  {ch:'함정',s:{code:'eq1',vars:{x:'5'},out:[]},lines:[
+   ['x가 0인지 비교하려다 = 를 하나만 썼어요.',{hi:['bad']},'x가 0인지 비교하려다 이퀄을 하나만 썼어요.'],
+   ['그러면 x에 0이 들어가 버려요!',{hi:['bad'],vars:{x:'0'},vhi:['x']}],
+   ['x = 0 식의 값은 넣은 값 0. 0은 거짓이라 else로 가요.',{calc:'x = 0  → 값 0  → 거짓',calcNo:true,out:['영 아님 x=0']},'x 이퀄 0 식의 값은 넣은 값 0. 0은 거짓이라 엘스로 가요.'],
+   ['원래 5였던 x까지 바뀌어 버렸어요.']]},
+  {s:{code:'eq2',vars:{x:'3'},out:[]},lines:[
+   ['반대로 x = 5는 값이 5. 0이 아니니 항상 참이에요.',{hi:['bad'],vars:{x:'5'},calc:'x = 5  → 값 5  → 항상 참',calcNo:true,out:['다섯']},'반대로 x 이퀄 5는 값이 5. 0이 아니니 항상 참이에요.'],
+   ['컴파일 오류가 나지 않아서 찾기가 더 어려워요.']]},
+  {ch:'좋은 습관',s:{code:'eq3'},lines:[
+   ['상수를 왼쪽에 쓰는 습관도 있어요.',{hi:['ok']}],
+   ['실수로 0 = x라고 쓰면 컴파일 오류가 나서 바로 알아챌 수 있어요.',{hi:['bad']},'실수로 0 이퀄 x라고 쓰면 컴파일 오류가 나서 바로 알아챌 수 있어요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['조건 안에서는 ==','if (x = 0) → 대입 + 항상 거짓','if (x = 5) → 대입 + 항상 참']}},lines:[
+   ['정리할게요. 조건 안에서 비교할 때는 이퀄 두 개!']]}
+ ]},
+ range:{t:'범위 조건',scenes:[
+  {ch:'시작',s:{title:{h:'범위 조건',lines:['110 ≤ h ≤ 140 을 C로 쓰려면?']}},lines:[
+   ['키가 110 이상 140 이하인지 검사하고 싶어요.']]},
+  {ch:'수학식 그대로',s:{code:'rg1',vars:{h:'150'},out:[]},lines:[
+   ['수학처럼 110 <= h <= 140이라고 써 볼게요.',{hi:['bad']},'수학처럼, 110 작거나 같다 h 작거나 같다 140이라고 써 볼게요.'],
+   ['h가 150인데 결과는… 통과!',{out:['통과']},'h가 150인데 결과는, 통과!']]},
+  {ch:'왜 그럴까?',s:{code:'rg1',vars:{h:'150'},out:['통과']},lines:[
+   ['C는 왼쪽부터 두 개씩 계산해요.',{calc:'(110 <= 150) <= 140'}],
+   ['110 <= 150은 참, 즉 1이에요.',{calc:'1 <= 140'},'110은 150보다 작거나 같다. 참, 즉 1이에요.'],
+   ['1 <= 140도 참! 앞부분은 0 아니면 1이라 항상 140보다 작아요.',{calc:'→ 항상 참!',calcNo:true},'1은 140보다 작거나 같다, 도 참! 앞부분은 0 아니면 1이라 항상 140보다 작아요.']]},
+  {ch:'올바른 식',s:{code:'rg2',vars:{h:'150'},out:[]},lines:[
+   ['두 조건으로 나눠서 &&로 이어요.',{hi:['hot']},'두 조건으로 나눠서 앤드 앤드로 이어요.'],
+   ['150이면 h <= 140이 거짓이라 전체가 거짓. 이제 제대로 걸러져요.',{hi:['dbl'],calc:'참 && 거짓  → 거짓',calcNo:true},'150이면 h는 140보다 작거나 같다가 거짓이라 전체가 거짓. 이제 제대로 걸러져요.'],
+   ['컴파일 오류가 나지 않는 실수라서 더 조심해야 해요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['110 <= h <= 140   ✕ 항상 참','h >= 110 && h <= 140   ✓']}},lines:[
+   ['정리할게요. 범위는 두 조건으로 나눠 &&로 이어요.',null,'정리할게요. 범위는 두 조건으로 나눠 앤드 앤드로 이어요.']]}
+ ]},
+ switch:{t:'switch ~ case',scenes:[
+  {ch:'시작',s:{title:{h:'switch ~ case',lines:['값이 정확히 무엇인지에 따라 갈라지기']}},lines:[
+   ['메뉴 번호, 학점 문자처럼 값이 정확히 무엇인지로 갈라질 때 switch를 써요.']]},
+  {ch:'따라가기',s:{code:'sw1',vars:{g:['char',"'C'"]},out:[]},lines:[
+   ['괄호 안의 값을 case 값들과 차례로 비교해요.',{hi:['hot']}],
+   ["g는 'C'. 'A'와 같나요? 아니요.",{hi:['s1'],calc:"'C' == 'A'  → 아니요",calcNo:true},'g는 C. A와 같나요? 아니요.'],
+   ["'B'? 아니요. 'C'? 네!",{hi:['s3'],calc:"'C' == 'C'  → 맞아요",calcNo:false},'B? 아니요. C? 네!'],
+   ['그 case에서 실행을 시작해요. 주스를 출력하고 break로 빠져나가요.',{hi:['s3'],out:['주스']}],
+   ["case 'B'와 'C'처럼 겹쳐 쓰면 B와 C 모두 주스가 나와요.",{hi:['s2','s3']},'케이스 B와 C처럼 겹쳐 쓰면, B와 C 모두 주스가 나와요.'],
+   ['어디에도 맞지 않으면 default로 가요.',{hi:['bad']}]]},
+  {ch:'규칙',s:{chips:[]},lines:[
+   ['case 뒤에는 상수와 콜론을 써요.',{chips:[['case 1:','OK','ok'],["case 'A':",'OK','ok']]}],
+   ['같은지만 비교하니까 범위나 조건은 쓸 수 없어요. 그럴 땐 if를 써요.',{chips:[['case 1:','OK','ok'],["case 'A':",'OK','ok'],['case x > 3:','✕ 조건','bad']]}],
+   ['실수와 문자열도 안 돼요. 정수와 문자만 쓸 수 있어요.',{chips:[['case 1:','OK','ok'],["case 'A':",'OK','ok'],['case x > 3:','✕ 조건','bad'],['case 1.5:','✕ 실수','bad'],['case "A":','✕ 문자열','bad']]}]]},
+  {ch:'정리',s:{title:{h:'정리',lines:['switch (값) {','  case 상수: 문장; break;','  default: 문장;','}']}},lines:[
+   ['정리할게요. 값이 정확히 무엇인지로 갈라질 때는 switch.'],
+   ['case 뒤에는 정수나 문자 상수만 쓸 수 있어요.']]}
+ ]},
+ break:{t:'break 빠뜨리기',scenes:[
+  {ch:'시작',s:{title:{h:'break 빠뜨리기',lines:['switch는 break를 만날 때까지 아래로!']}},lines:[
+   ['switch에서 가장 많이 하는 실수, break를 빠뜨리는 거예요.']]},
+  {ch:'따라가기',s:{code:'bk1',vars:{menu:'2'},out:[]},lines:[
+   ['menu가 2면 case 2에서 실행을 시작해요.',{hi:['s2'],out:['사이다']},'메뉴가 2면 케이스 2에서 실행을 시작해요.'],
+   ['그런데 break가 없어요! 그러면 아래 case 3의 문장까지 이어서 실행해요.',{hi:['s3'],out:['사이다 주스']},'그런데 브레이크가 없어요! 그러면 아래 케이스 3의 문장까지 이어서 실행해요.'],
+   ['break를 만나서야 switch를 빠져나와요.',{hi:['ok']}],
+   ['이렇게 아래로 흘러내리는 것을 fall-through라고 해요.']]},
+  {ch:'고치기',s:{code:'bk2',vars:{menu:'2'},out:[]},lines:[
+   ['case마다 끝에 break를 쓰면 그 case만 실행돼요.',{hi:['s2','ok'],out:['사이다']},'케이스마다 끝에 브레이크를 쓰면 그 케이스만 실행돼요.'],
+   ['일부러 이어서 실행하고 싶을 때만 break를 빼요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['break 없음 → 다음 case까지 실행','case마다 끝에 break;']}},lines:[
+   ['정리할게요. case마다 끝에 break! 습관으로 만드세요.',null,'정리할게요. 케이스마다 끝에 브레이크! 습관으로 만드세요.']]}
+ ]},
+ default:{t:'default',scenes:[
+  {ch:'시작',s:{title:{h:'default',lines:['어떤 case에도 맞지 않을 때']}},lines:[
+   ['default는 switch의 "그 밖의 경우"예요.',null,'디폴트는 스위치의, 그 밖의 경우예요.']]},
+  {ch:'따라가기',s:{code:'df1',vars:{menu:'5'},out:[]},lines:[
+   ['menu가 5인데 case는 1과 2뿐이에요.',{hi:['s1','s2'],calc:'5 == 1 ✕   5 == 2 ✕',calcNo:true},'메뉴가 5인데 케이스는 1과 2뿐이에요.'],
+   ['맞는 case가 없으면 default를 실행해요.',{hi:['ok'],out:['없는 메뉴']},'맞는 케이스가 없으면 디폴트를 실행해요.'],
+   ['if ~ else의 else와 비슷한 역할이에요.',null,'이프 엘스의 엘스와 비슷한 역할이에요.']]},
+  {ch:'없으면?',s:{code:'df2',vars:{menu:'5'},out:[]},lines:[
+   ['default가 없으면 어떻게 될까요?',{hi:['s1','s2']}],
+   ['아무것도 출력되지 않아요. 잘못된 입력이 들어와도 아무 반응이 없죠.',{out:['(아무것도 없음)']}],
+   ['그래서 잘못된 입력을 처리하는 default를 보통 맨 마지막에 둬요.',null,'그래서 잘못된 입력을 처리하는 디폴트를 보통 맨 마지막에 둬요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['맞는 case가 없으면 default','"없는 메뉴" 같은 잘못된 입력 처리','보통 맨 마지막에']}},lines:[
+   ['정리할게요. default는 그 밖의 경우. 잘못된 입력에 대비해요.',null,'정리할게요. 디폴트는 그 밖의 경우. 잘못된 입력에 대비해요.']]}
+ ]}
+};
+const vSpeak=t=>[[/printf/g,'프린트에프'],[/scanf/g,'스캔에프'],[/%lf/g,'퍼센트 엘 에프'],[/%\.2f/g,'퍼센트 점 2 에프'],[/%d/g,'퍼센트 디'],[/%f/g,'퍼센트 에프'],[/%c/g,'퍼센트 씨'],
+ [/\bdouble\b/g,'더블'],[/\bchar\b/g,'캐릭터'],[/\bint\b/g,'인트'],[/\+\+/g,' 플러스 플러스'],[/--/g,' 마이너스 마이너스'],[/\+=/g,' 플러스 이퀄 '],[/-=/g,' 마이너스 이퀄 '],[/\*=/g,' 곱하기 이퀄 '],[/%=/g,' 나머지 이퀄 '],[/==/g,' 이퀄 이퀄 '],[/!=/g,' 같지 않다 '],[/>=/g,' 크거나 같다 '],[/<=/g,' 작거나 같다 '],[/&&/g,' 그리고 '],[/\|\|/g,' 또는 '],[/>/g,' 크다 '],[/</g,' 작다 '],[/ = /g,' 이퀄 '],[/ \+ /g,' 더하기 '],
+ [/else if/g,'엘스 이프'],[/\bif\b/g,'이프'],[/\belse\b/g,'엘스'],[/\bswitch\b/g,'스위치'],[/\bcase\b/g,'케이스'],[/\bbreak\b/g,'브레이크'],[/\bdefault\b/g,'디폴트'],[/fall-through/g,'폴스루'],[/(^|[\s(])-(\d)/g,'$1마이너스 $2'],[/%/g,' 퍼센트 '],[/×/g,' 곱하기 '],[/→/g,', '],[/·/g,', '],[/['"“”;{}()]/g,' ']]
+ .reduce((s,[a,b])=>s.replace(a,b),t);
+const V={key:null,flat:[],pos:0,playing:false,tok:0,rate:1,mute:false,timer:null,voice:null};
+const vid=$('vid');
+const vEst=l=>Math.max(1.5,(l[2]||l[0]).length*.115+.5);
+const vFmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function vLen(v){let t=0;for(const sc of v.scenes)for(const l of sc.lines)t+=vEst(l);return '('+(t>=60?Math.floor(t/60)+'분 ':'')+(Math.round(t%60)?Math.round(t%60)+'초':'')+')'}
+function vPickVoice(){
+  if(!('speechSynthesis' in window))return null;
+  const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));
+  return vs.find(v=>/Natural|Online/i.test(v.name))||vs.find(v=>/Google/i.test(v.name))||vs[0]||null;
+}
+if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',()=>{V.voice=vPickVoice();vNoteUpd()});
+function vNoteUpd(){$('vNote').textContent=V.mute?'🔇 소리 끔: 자막으로 진행해요':V.voice?'':'이 브라우저에 한국어 음성이 없어서 자막으로 진행해요'}
+function vOpen(k){
+  const v=VIDEOS[k];V.key=k;V.flat=[];
+  v.scenes.forEach((sc,si)=>sc.lines.forEach((l,li)=>V.flat.push({si,li,l})));
+  $('vT').textContent='🎬 '+v.t;V.voice=vPickVoice();vNoteUpd();
+  vid.style.setProperty('--c',DET[k].c);
+  const tot=V.flat.reduce((a,f)=>a+vEst(f.l),0);
+  $('vProg').querySelectorAll('u').forEach(u=>u.remove());
+  let acc=0;const chs=[];
+  V.flat.forEach((f,n)=>{if(f.li===0&&v.scenes[f.si].ch){chs.push([v.scenes[f.si].ch,n]);if(n){const u=mk('u');u.style.left=(acc/tot*100)+'%';$('vProg').append(u)}}acc+=vEst(f.l)});
+  $('vChap').replaceChildren(...chs.map(([c,n])=>{const b=mk('button',c);b.dataset.n=n;b.addEventListener('click',()=>vGo(n,true));return b}));
+  vid.hidden=false;vGo(0,true);
+}
+function vClose(){vStop();vid.hidden=true}
+function vStop(){V.tok++;V.playing=false;clearTimeout(V.timer);if('speechSynthesis' in window)speechSynthesis.cancel();$('vProf').classList.remove('talk');$('vPP').textContent='▶'}
+function vState(n){
+  const f=V.flat[n],sc=VIDEOS[V.key].scenes[f.si];
+  const st={title:null,code:null,hi:[],vars:null,bytes:null,chips:null,note:null,calc:null,calcNo:false,out:null,...sc.s};
+  for(let k=0;k<=f.li;k++)if(sc.lines[k][1])Object.assign(st,sc.lines[k][1]);
+  return st;
+}
+let vPrevV=null;
+function vDraw(n){
+  const st=vState(n),f=V.flat[n],sc=VIDEOS[V.key].scenes;
+  let ch='';for(let k=f.si;k>=0;k--)if(sc[k].ch){ch=sc[k].ch;break}
+  $('lvCh').textContent=ch;
+  $('vChap').querySelectorAll('button').forEach((b,j,all)=>{const nx=all[j+1];b.classList.toggle('on',n>=+b.dataset.n&&(!nx||n<+nx.dataset.n))});
+  $('vTitle').hidden=!st.title;$('vBoard').hidden=!!st.title;
+  if(st.title)$('vTitle').replaceChildren(mk('h2',st.title.h),...st.title.lines.map(t=>mk('p',t)));
+  const c=$('lvCode');c.hidden=!st.code;
+  if(c.dataset.k!==st.code){c.innerHTML=VCODE[st.code]||'';c.dataset.k=st.code;c.style.fontSize='';
+    if(st.code){let fs=parseFloat(getComputedStyle(c).fontSize);const lim=$('vSub').getBoundingClientRect().top-8;while((c.scrollWidth>c.clientWidth+1||c.getBoundingClientRect().bottom>lim)&&fs>11){fs-=1;c.style.fontSize=fs+'px'}}}
+  c.querySelectorAll('[data-p]').forEach(s=>s.classList.toggle('on',st.hi.includes(s.dataset.p)));
+  const bs=st.bytes||[],mx=Math.max(1,...bs.map(b=>b.cells?b.cells.length:b.n));
+  $('vBytes').hidden=!bs.length;
+  $('vBytes').replaceChildren(...bs.map(b=>{const cells=b.cells||Array(b.n).fill(''),row=mk('div',null,b.cells?'vbrow bits':'vbrow'),box=mk('div',null,'cells');
+    box.style.setProperty('--c',COL[b.c]);box.style.width='calc((100% - 6.2em - 90px) * '+(cells.length/mx)+')';
+    box.append(...cells.map(t=>mk('span',t)));row.append(mk('b',b.lab),box,mk('em',b.tail||''));return row}));
+  const cp=st.chips||[];$('vChips').hidden=!cp.length;
+  $('vChips').replaceChildren(...cp.map(([big,sm,col])=>{const s=mk('span',big);s.style.setProperty('--c',col==='bad'?'#e5383b':col==='ok'?'#0fb38a':COL[{dbl:'double',chr:'char'}[col]||col||'int']);s.append(mk('small',sm));return s}));
+  const vars=st.vars||{},prevV=vPrevV||{};
+  $('vVars').replaceChildren(...Object.entries(vars).map(([k,v])=>{const [ty,val]=Array.isArray(v)?v:['int',v],b=mk('div',null,'vbx'),vb=mk('b',val);
+    b.style.setProperty('--c',COL[ty]);if(val==='???')vb.classList.add('trash');if((st.vhi||[]).includes(k))b.classList.add('on');
+    b.append(mk('small',ty),vb,mk('span',k));if(String(prevV[k])!==String(v)){b.classList.add('bump');setTimeout(()=>b.classList.remove('bump'),260)}return b}));vPrevV=vars;
+  $('vINote').hidden=!st.note;$('vINote').textContent=st.note||'';
+  $('vCalc').hidden=!st.calc;$('vCalc').textContent=st.calc||'';$('vCalc').classList.toggle('no',st.calcNo);
+  $('vOut').hidden=!st.out;$('vOut').textContent=(st.out||[]).join('\n');
+  $('vSub').textContent=f.l[0];
+  const tot=V.flat.reduce((a,x)=>a+vEst(x.l),0),done=V.flat.slice(0,n).reduce((a,x)=>a+vEst(x.l),0);
+  $('vFill').style.width=(done/tot*100)+'%';$('vTm').textContent=vFmt(done/V.rate)+' / '+vFmt(tot/V.rate);
+}
+function vGo(n,play){vStop();V.pos=Math.max(0,Math.min(V.flat.length-1,n));$('vBig').hidden=true;vDraw(V.pos);if(play)vPlay()}
+function vPlay(){
+  if(V.pos>=V.flat.length){vGo(0,true);return}
+  V.playing=true;$('vPP').textContent='⏸';$('vBig').hidden=true;vSay();
+}
+function vSay(){
+  const tok=++V.tok,f=V.flat[V.pos];vDraw(V.pos);$('vProf').classList.add('talk');
+  let fired=false;const done=()=>{if(fired||tok!==V.tok)return;fired=true;clearTimeout(V.timer);$('vProf').classList.remove('talk');
+    V.timer=setTimeout(()=>{if(tok!==V.tok)return;V.pos++;if(V.pos<V.flat.length)vSay();else vEnd()},450/V.rate)};
+  const est=vEst(f.l)*1000/V.rate;
+  if(!V.mute&&V.voice){
+    const u=new SpeechSynthesisUtterance(vSpeak(f.l[2]||f.l[0]));u.lang='ko-KR';u.voice=V.voice;u.rate=V.rate;
+    u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);
+    V.timer=setTimeout(done,est*2.2+3000);
+  }else V.timer=setTimeout(done,est);
+}
+function vEnd(){vStop();V.pos=V.flat.length;$('vFill').style.width='100%';const b=$('vBig');b.replaceChildren(mk('span','↺'),'다시 보기');b.hidden=false}
+function vToggle(){if(V.playing)vStop();else vPlay()}
+$('vX').addEventListener('click',vClose);
+$('vPP').addEventListener('click',vToggle);
+$('vScr').addEventListener('click',vToggle);
+$('vPrev').addEventListener('click',()=>{const f=V.flat[Math.min(V.pos,V.flat.length-1)];let n=V.flat.findIndex(x=>x.si===f.si);if(n===V.pos&&f.li===0)n=V.flat.findIndex(x=>x.si===Math.max(0,f.si-1));vGo(n,true)});
+$('vNextS').addEventListener('click',()=>{const f=V.flat[Math.min(V.pos,V.flat.length-1)];const n=V.flat.findIndex(x=>x.si===f.si+1);if(n>=0)vGo(n,true);else vEnd()});
+$('vMute').addEventListener('click',()=>{V.mute=!V.mute;$('vMute').textContent=V.mute?'🔇 소리 끔':'🔊 소리';vNoteUpd();if(V.playing)vGo(V.pos,true)});
+$('vRate').addEventListener('click',()=>{V.rate=V.rate===1?1.25:V.rate===1.25?.85:1;$('vRate').textContent='속도 '+V.rate+'×';vDraw(Math.min(V.pos,V.flat.length-1));if(V.playing)vGo(V.pos,true)});
+$('vProg').addEventListener('click',e=>{const r=$('vProg').getBoundingClientRect(),t=(e.clientX-r.left)/r.width*V.flat.reduce((a,x)=>a+vEst(x.l),0);let acc=0,n=0;for(;n<V.flat.length-1;n++){acc+=vEst(V.flat[n].l);if(acc>t)break}vGo(n,true)});
+function afterAnswer(ok,head,body,k,last){
+  const card=DET[k];
+  showNote({c:ok?'var(--yes)':'var(--no)',head:(ok?'정답! ':'아쉬워요! ')+head,body,hint:last?'':'다 읽었으면 다음으로 넘어가세요.',
+    btn:last?'결과 보기 ▶':'다음 ▶',more:[card.t+' 자세히',()=>showDetail(card)],next:()=>{note.hidden=true;if(last)finish();else{S.i++;render()}}});
+}
+function finish(){
+  S.run=false;const M=MODES[S.mode],n=M.data.length;
+  const pct=Math.round(S.right/n*100),st=pct>=90?3:pct>=60?2:1;
+  showNote({c:'var(--int)',head:M.name+' 완료! '+'★'.repeat(st)+'☆'.repeat(3-st),
+    body:['점수 '+S.score+'점 · '+n+M.unit+' 중 '+S.right+'개 정답 ('+pct+'%). 오른쪽 개념 카드를 누르면 자세한 설명이 나와요. 최근 기록에서 틀린 문제도 다시 확인해 보세요.'],
+    btn:'처음부터 다시 ▶',next:()=>{note.hidden=true;start()}});
+}
+
+/* ---------- 1. 갈림길 추적 ---------- */
+function flowLines(q){
+  const L=q.pre.map(t=>({t,id:'p'}));
+  q.rows.forEach((r,i)=>{L.push({t:(i&&q.chain?'else if':'if')+' ('+r[0]+')',id:'c'+i},{t:'    printf("'+r[3]+' ");',id:'o'+i})});
+  if(q.els!=null)L.push({t:'else',id:'e'},{t:'    printf("'+q.els+' ");',id:'e'});
+  if(q.after)L.push({t:'printf("'+q.after+'");',id:'a'});
+  return L;
+}
+function flowRun(q){const out=[];let hit=false;for(const r of q.rows){if(r[2]){out.push(r[3]);if(q.chain){hit=true;break}}}if(q.chain&&!hit&&q.els!=null)out.push(q.els);if(q.after)out.push(q.after);return out.join(' ')||'(출력 없음)'}
+function renderFlow(){
+  const q=FLOW[S.i],f=$('flow');
+  $('fQ').replaceChildren(mk('code',q.v),' 일 때 출력 결과는?');
+  renderCode($('fCode'),flowLines(q));
+  f.replaceChildren(mk('div','시작','pill'));f.firstChild.dataset.id='s';
+  q.rows.forEach((r,i)=>{
+    const row=mk('div',null,'frow'),d=mk('div',r[0],'dia'),s=mk('div','printf("'+r[3]+'")','sta'),ev=mk('span',null,'ev');
+    d.dataset.id='c'+i;s.dataset.id='o'+i;ev.hidden=true;ev.id='ev'+i;row.append(d,mk('span','참 →','arr'),s,ev);f.append(row);
+    if(i<q.rows.length-1||q.els!=null)f.append(mk('div',q.chain?'거짓이면 ↓':'↓ 참이든 거짓이든 다음 if 검사','fl'));
+  });
+  if(q.els!=null){const e=mk('div','else → printf("'+q.els+'")','sta');e.dataset.id='e';f.append(e)}
+  if(q.after){f.append(mk('div','↓ if가 끝나면','fl'));const a=mk('div','printf("'+q.after+'")','sta');a.dataset.id='a';f.append(a)}
+  const z=mk('div','끝','pill');z.dataset.id='z';f.append(z);
+  const con=mk('div','출력: ','con');con.id='con';f.append(con);
+  const ball=mk('div',null,'ball');ball.id='ball';f.append(ball);
+  requestAnimationFrame(()=>moveBall('s'));
+  choices($('fCh'),q.ch,pickFlow);
+}
+function moveBall(id){
+  const f=$('flow'),el=f.querySelector(`[data-id="${id}"]`),b=$('ball');if(!el||!b)return;
+  const fr=f.getBoundingClientRect(),r=el.getBoundingClientRect();
+  b.style.transform=`translate(${r.left-fr.left+f.scrollLeft-34}px,${r.top-fr.top+f.scrollTop+r.height/2-15}px)`;
+  el.scrollIntoView({block:'nearest'});hl($('fCode'),id);
+}
+async function pickFlow(c){
+  if(S.busy||!S.run||!det.hidden)return;S.busy=true;const tok=++S.tok,q=FLOW[S.i],ans=flowRun(q),ok=c===ans;
+  markChoices($('fCh'),ans,c);
+  const out=[],con=$('con'),f=$('flow');
+  const go=async(id,ms)=>{moveBall(id);await sleep(ms||550);return tok===S.tok};
+  let hit=false;
+  if(!await go('s',400))return;
+  for(let i=0;i<q.rows.length;i++){
+    const r=q.rows[i];if(!await go('c'+i))return;
+    const d=f.querySelector(`[data-id="c${i}"]`),ev=$('ev'+i);d.classList.add(r[2]?'t':'f');ev.hidden=false;ev.className='ev '+(r[2]?'t':'f');ev.textContent=r[1]+' → '+(r[2]?'참':'거짓');
+    await sleep(650);if(tok!==S.tok)return;
+    if(r[2]){if(!await go('o'+i))return;f.querySelector(`[data-id="o${i}"]`).classList.add('lit');out.push(r[3]);con.textContent='출력: '+out.join(' ');await sleep(350);if(q.chain){hit=true;break}}
+  }
+  if(q.chain&&!hit&&q.els!=null){if(!await go('e'))return;f.querySelector('[data-id="e"]').classList.add('lit');out.push(q.els);con.textContent='출력: '+out.join(' ');await sleep(350)}
+  if(q.after){if(!await go('a'))return;f.querySelector('[data-id="a"]').classList.add('lit');out.push(q.after);con.textContent='출력: '+out.join(' ');await sleep(350)}
+  if(!await go('z',400))return;
+  if(!out.length)con.textContent='출력: (출력 없음)';
+  S.busy=false;grade(ok,10);addLog(q.v,ok,'→ '+ans);
+  const body=[];if(!ok)body.push('정답은 ',mk('span',ans,'v'),'이에요. ');body.push(q.ex);
+  afterAnswer(ok,'출력: '+ans,body,q.k,S.i===FLOW.length-1);
+}
+
+/* ---------- 2. 입장 게이트 ---------- */
+function laneGeom(){const W=$('lane').clientWidth;return {W,gx:Math.round(W*.55)}}
+function renderGate(){
+  const g=GATE[S.i],sg=$('sign');
+  sg.replaceChildren(mk('h3',g.t),mk('p',g.rule));const pv=mk('p');pv.append('변수: ',mk('code',g.vars));sg.append(pv);
+  const lane=$('lane');lane.replaceChildren();
+  const {W,gx}=laneGeom();
+  const post=mk('div',null,'post');post.style.left=gx+'px';const bar=mk('div',null,'bar');bar.id='bar';bar.style.left=(gx-74)+'px';
+  const evb=mk('div','조건식을 골라 주세요','evb');evb.id='evb';evb.style.left=gx+'px';
+  const res=mk('div',null,'res');res.id='res';
+  lane.append(res,evb,bar,post);
+  const cols=['#3a86ff','#fb5607','#ff006e','#8338ec','#06a77d'];
+  g.people.forEach((v,i)=>{
+    const p=mk('div',null,'pp');p.id='pp'+i;const h=v.height?40+(v.height-90)*.7:v.age?Math.min(70,28+v.age*1.6):56;
+    const tag=Object.keys(v).map(k=>LBL[k]+' '+v[k]).join(' · ');
+    const bd=mk('div',null,'bd');bd.style.height=Math.round(h)+'px';p.style.setProperty('--c',cols[i]);
+    p.append(mk('span',tag,'tag'),mk('div',null,'hd'),bd);lane.append(p);
+  });
+  placeQueue(0);
+  $('gCh').replaceChildren(...shuffle(g.opts.map((o,i)=>[o[0],i])).map(([c,i],j)=>{const b=mk('button');b.append(mk('span',String(j+1),'k'),c);b.dataset.v=c;b.addEventListener('click',()=>pickGate(i));return b}));
+}
+function placeQueue(from){
+  const {gx}=laneGeom();GATE[S.i].people.forEach((v,i)=>{if(i<from)return;const p=$('pp'+i);p.style.transform=`translateX(${gx-70-(i-from)*54}px)`});
+}
+function subst(c,v){return c.replace(/\b(height|age|n|point|member)\b/g,m=>v[m])}
+async function pickGate(oi){
+  if(S.busy||!S.run||!det.hidden)return;S.busy=true;const tok=++S.tok,g=GATE[S.i],o=g.opts[oi],okOpt=oi===0;
+  markChoices($('gCh'),g.opts[0][0],o[0]);
+  const {W,gx}=laneGeom(),evb=$('evb'),bar=$('bar');let good=0,passed=0;
+  for(let i=0;i<g.people.length;i++){
+    const v=g.people[i],p=$('pp'+i);
+    p.style.transform=`translateX(${gx-56}px)`;await sleep(450);if(tok!==S.tok)return;
+    const r=o[1](v),want=g.ok(v);
+    if(r==='err'){evb.className='evb f';evb.textContent=o[0]+' → 컴파일 오류!'}
+    else{evb.className='evb '+(r?'t':'f');evb.textContent=(o[3]?o[3](v):subst(o[0],v))+' → '+(r?'참':'거짓')}
+    await sleep(600);if(tok!==S.tok)return;
+    const pass=r===true;
+    if(pass){bar.classList.add('open');await sleep(250);p.style.transform=`translateX(${W+60}px)`;passed++}
+    else{p.classList.add('no');p.style.transform=`translateX(${gx-56}px) translateY(220px)`}
+    const chip=mk('span',Object.keys(v).map(k=>LBL[k]+' '+v[k]).join('·')+(pass?' '+g.pass:' 거절'),'chip'+(pass===want?'':' bad'));$('res').append(chip);
+    if(pass===want)good++;
+    placeQueue(i+1);await sleep(500);bar.classList.remove('open');if(tok!==S.tok)return;
+  }
+  S.busy=false;S.score+=good*3;grade(okOpt,10);addLog(o[0],okOpt,'→ 5명 중 '+good+'명 규칙대로');
+  const body=[];
+  if(!okOpt)body.push('정답은 ',mk('span',g.opts[0][0],'v'),'이에요. 고른 식: ',o[2],' ');
+  body.push(mk('br'),okOpt?g.opts[0][2]:'정답 설명: '+g.opts[0][2],mk('br'),'손님 5명 중 '+good+'명을 규칙대로 처리했어요.');
+  afterAnswer(okOpt,g.t+' · '+o[0],body,g.k,S.i===GATE.length-1);
+}
+
+/* ---------- 3. switch 자판기 ---------- */
+function vendLines(q){
+  const L=[{t:(q.v==='grade'?"char ":'int ')+q.v+' = '+q.val+';',id:'p'},{t:'switch ('+q.v+') {',id:'sw'}];
+  q.cases.forEach((c,i)=>{L.push({t:c[0]==='default'?'    default:':'    case '+c[0]+':',id:'k'+i});if(c[1])L.push({t:'        printf("'+c[1]+' ");',id:'o'+i});if(c[2])L.push({t:'        break;',id:'b'+i})});
+  L.push({t:'}',id:'end'});return L;
+}
+function vendRun(q){
+  let s=q.cases.findIndex(c=>c[0]===q.val);if(s<0)s=q.cases.findIndex(c=>c[0]==='default');
+  const out=[],path=[];if(s<0)return {out,path,start:-1};
+  for(let i=s;i<q.cases.length;i++){path.push(i);if(q.cases[i][1])out.push(q.cases[i][1]);if(q.cases[i][2])break}
+  return {out,path,start:s};
+}
+function renderVend(){
+  const q=VEND[S.i];
+  $('vQ').replaceChildren(mk('code',q.v+' = '+q.val),' 을(를) 넣으면 나오는 것은?');
+  renderCode($('vCode'),vendLines(q));
+  $('win').replaceChildren(...SLOTS.map((n,i)=>{const s=mk('div',null,'slot'),c=mk('div',null,'can');c.style.setProperty('--cc',CANS[n]);s.append(c,mk('span',n),mk('b',String(i+1)));s.dataset.n=n;return s}));
+  $('tray').replaceChildren(mk('span','나오는 곳','lbl'));$('lcd').textContent='입력 대기: '+q.v+' = '+q.val;
+  choices($('vCh'),q.ch,pickVend);
+}
+async function pickVend(c){
+  if(S.busy||!S.run||!det.hidden)return;S.busy=true;const tok=++S.tok,q=VEND[S.i],R=vendRun(q),ans=R.out.join(' ')||'(출력 없음)',ok=c===ans;
+  markChoices($('vCh'),ans,c);
+  const code=$('vCode'),lcd=$('lcd'),tray=$('tray');
+  hl(code,'sw');lcd.textContent='switch ('+q.v+') 검사 중…';await sleep(600);if(tok!==S.tok)return;
+  if(R.start<0){lcd.textContent='맞는 case도 default도 없음';hl(code,'end');await sleep(700)}
+  else{
+    const sc=q.cases[R.start];lcd.textContent=sc[0]==='default'?'맞는 case 없음 → default':q.v+' == '+sc[0]+' → 일치!';
+    for(const i of R.path){
+      const cs=q.cases[i];hl(code,'k'+i);if(i!==R.start)lcd.textContent='break가 없어서 아래 case로 계속';await sleep(600);if(tok!==S.tok)return;
+      if(cs[1]){
+        hl(code,'o'+i);
+        if(CANS[cs[1]]){tray.querySelector('.lbl')?.remove();const can=mk('div',null,'can');can.style.setProperty('--cc',CANS[cs[1]]);can.title=cs[1];tray.append(can);
+          $('win').querySelectorAll('.slot').forEach(s=>s.classList.toggle('on',s.dataset.n===cs[1]))}
+        else lcd.textContent='화면: '+cs[1];
+        await sleep(600);if(tok!==S.tok)return;
+      }
+      if(cs[2]){hl(code,'b'+i);lcd.textContent='break → switch 끝';await sleep(600);if(tok!==S.tok)return}
+    }
+    hl(code,'end');
+  }
+  S.busy=false;grade(ok,10);addLog(q.v+' = '+q.val,ok,'→ '+ans);
+  const body=[];if(!ok)body.push('정답은 ',mk('span',ans,'v'),'이에요. ');body.push(q.ex);
+  afterAnswer(ok,'출력: '+ans,body,q.k,S.i===VEND.length-1);
+}
+
+/* ---------- 레일 전환기 (조건을 직접 조립) ---------- */
+const RL_OPS={'>':(a,b)=>a>b,'>=':(a,b)=>a>=b,'<':(a,b)=>a<b,'<=':(a,b)=>a<=b,'==':(a,b)=>a===b,'!=':(a,b)=>a!==b};
+const RL_COL=['#3a86ff','#0fb38a','#fb5607','#ff006e'];
+const RAIL=[
+ {name:'두 갈래',v:'age',rule:'8세 이상 → A역 (혼자 타요) · 8세 미만 → B역 (보호자와 함께)',st:['A','B'],br:[{c:{k:'cmp',op:'>',n:5},to:0}],els:1,edit:['op','n'],rng:[0,20],step:1,
+  trains:[5,7,8,9,12],want:x=>x>=8?0:1,det:'rel',
+  hint:'8세도 A역이에요. "이상"은 그 수를 포함해요 → >= 를 쓰거나 > 7 처럼 써요.',
+  win:'age >= 8 (또는 age > 7) 이면 8세도 A역으로 가요. "이상"은 >=, "초과"는 > 예요.'},
+ {name:'세 갈래',v:'score',rule:'90점 이상 → A역 · 80점 이상 → B역 · 나머지 → C역',st:['A','B','C'],br:[{c:{k:'cmp',op:'>=',n:50},to:0},{c:{k:'cmp',op:'>=',n:50},to:1}],els:2,edit:['n'],rng:[0,100],step:5,
+  trains:[95,90,85,80,79,60],want:x=>x>=90?0:x>=80?1:2,det:'elseif',
+  hint:'위에서부터 검사해서 처음 참인 곳으로 가요. 첫 줄은 가장 높은 기준(90)이어야 해요.',
+  win:'if (score >= 90) → A, else if (score >= 80) → B. 85점은 첫 조건이 거짓이라 아래로 내려가 B역으로 가요.'},
+ {name:'순서가 중요해',v:'score',rule:'90점 이상 → A역 · 80점 이상 → B역 · 나머지 → C역 <b>(숫자는 그대로! ⇅ 버튼으로 줄 순서만 바꿀 수 있어요)</b>',st:['A','B','C'],br:[{c:{k:'cmp',op:'>=',n:80},to:1},{c:{k:'cmp',op:'>=',n:90},to:0}],els:2,edit:[],reorder:true,
+  trains:[95,85,70],want:x=>x>=90?0:x>=80?1:2,det:'elseif',
+  hint:'95점은 80 이상이기도 해요. 처음 참인 곳에서 멈추니까, 더 좁은 조건(90 이상)을 위에 둬야 해요.',
+  win:'else if는 처음 참인 곳 하나만 실행해요. 그래서 범위가 좁은 조건(90 이상)을 먼저 써요.'},
+ {name:'범위 조건',v:'temp',rule:'18도 이상 그리고 25도 이하 → A역 (소풍) · 나머지 → B역 (실내 체험)',st:['A','B'],br:[{c:{k:'and',op1:'>=',n1:10,lop:'||',op2:'<=',n2:30},to:0}],els:1,edit:['n1','n2','lop'],rng:[0,40],step:1,
+  trains:[17,18,22,25,26,30],want:x=>x>=18&&x<=25?0:1,det:'logic',
+  hint:'"18 이상 그리고 25 이하" — 두 조건이 모두 참이어야 하니까 && 예요.',
+  win:'temp >= 18 && temp <= 25. 수학처럼 18 <= temp <= 25 라고 쓰면 C에서는 항상 참이 돼요!'},
+ {name:'짝수 홀수',v:'n',rule:'짝수 번호 → A역 · 홀수 번호 → B역',st:['A','B'],br:[{c:{k:'mod',m:3,r:1},to:0}],els:1,edit:['m','r'],
+  trains:[3,4,7,10,11,0],want:x=>x%2===0?0:1,det:'mod',
+  hint:'2로 나눈 나머지가 0이면 짝수예요. 0도 짝수!',
+  win:'n % 2 == 0 이면 짝수. % 는 나눈 나머지를 구하는 연산자예요.'},
+ {name:'버그 잡기',v:'n',rule:'🐞 번호가 0이면 → A역 (차고지) · 아니면 → B역. 그런데 0번 열차가 차고지에 못 가요! 수상한 곳을 눌러 고치세요',st:['A','B'],br:[{c:{k:'asg',n:0,fixed:false},to:0}],els:1,edit:[],bug:true,
+  trains:[3,0,5,0],want:x=>x===0?0:1,det:'eq',
+  hint:'조건 안의 = 는 비교가 아니라 "넣기"예요. 비교하려면 == 를 써요.',
+  win:'n == 0 으로 고치니 0번 열차만 A역으로 가요. if (n = 0)은 n에 0을 넣고, 그 값 0이 거짓이라 항상 else로 가요.'},
+ {name:'보스: 네 갈래',v:'height',rule:'👑 키 140 이상 → A역 · 120 이상 → B역 · 100 이상 → C역 · 그 밖 → D역',st:['A','B','C','D'],br:[{c:{k:'cmp',op:'<',n:100},to:0},{c:{k:'cmp',op:'<',n:100},to:1},{c:{k:'cmp',op:'<',n:100},to:2}],els:3,edit:['op','n'],ops:['>=','>','<','<='],rng:[50,200],step:10,
+  trains:[150,140,139,120,119,100,99],want:x=>x>=140?0:x>=120?1:x>=100?2:3,det:'elseif',
+  hint:'가장 높은 기준부터 차례로! 140, 120, 100 순서로, "이상"은 >= 예요.',
+  win:'height >= 140 → A, else if (>= 120) → B, else if (>= 100) → C, else → D. 경계값 140·120·100이 모두 맞게 갔어요.'}
+];
+MODES.rail.data=RAIL;
+/* 레일 전환기: 고정된 코드를 읽고 갈림길마다 학생이 레버를 당김 */
+const SW_RULE='코드를 읽고 갈림길마다 레버를 당기세요. 조건이 <b>참이면 ↗ 위 선로</b>, <b>거짓이면 → 직진</b>!';
+const SWT=[
+ {name:'두 갈래',v:'age',rule:SW_RULE,st:['A','B'],br:[{c:{k:'cmp',op:'>=',n:8},to:0}],els:1,edit:[],trains:[7,8,12,5],det:'ifelse',
+  hint:'>= 는 "크거나 같다". 8 >= 8 처럼 같을 때도 참이에요.',win:'if ~ else는 참이면 if 쪽, 거짓이면 else 쪽. 둘 중 하나로 반드시 가요.'},
+ {name:'세 갈래',v:'score',rule:SW_RULE,st:['A','B','C'],br:[{c:{k:'cmp',op:'>=',n:90},to:0},{c:{k:'cmp',op:'>=',n:80},to:1}],els:2,edit:[],trains:[85,90,79,100],det:'elseif',
+  hint:'위에서부터 차례로 검사해요. 거짓이면 다음 else if로 내려가요.',win:'else if는 위에서부터 검사하다가 처음 참인 곳으로 가요. 아무것도 참이 아니면 else.'},
+ {name:'순서 함정',v:'score',rule:SW_RULE+' (줄 순서를 잘 보세요!)',st:['A','B','C'],br:[{c:{k:'cmp',op:'>=',n:80},to:1},{c:{k:'cmp',op:'>=',n:90},to:0}],els:2,edit:[],trains:[95,85,70],det:'elseif',
+  hint:'95 >= 80 은 참이에요. 처음 참인 곳에서 바로 그 역으로 가고, 아래 줄은 검사하지 않아요.',win:'95점도 B역으로 갔어요! 첫 줄이 이미 참이라 아래 else if는 검사조차 안 해요. 그래서 좁은 조건을 위에 써야 해요.'},
+ {name:'그리고 &&',v:'temp',rule:SW_RULE,st:['A','B'],br:[{c:{k:'and',op1:'>=',n1:18,lop:'&&',op2:'<=',n2:25},to:0}],els:1,edit:[],trains:[17,25,30,20],det:'logic',
+  hint:'&& 는 양쪽이 모두 참이어야 참이에요. 하나라도 거짓이면 거짓!',win:'&& (그리고): 18 이상이면서 25 이하일 때만 참. 범위 조건은 이렇게 && 로 써요.'},
+ {name:'또는 ||',v:'day',rule:SW_RULE+' (day: 0 = 일요일, 6 = 토요일)',st:['A','B'],br:[{c:{k:'and',op1:'==',n1:0,lop:'||',op2:'==',n2:6},to:0}],els:1,edit:[],trains:[3,0,6,1],det:'logic',
+  hint:'|| 는 둘 중 하나만 참이어도 참이에요.',win:'|| (또는): 일요일(0)이거나 토요일(6)이면 참 → 주말 A역.'},
+ {name:'나머지 %',v:'n',rule:SW_RULE,st:['A','B'],br:[{c:{k:'mod',m:3,r:0},to:0}],els:1,edit:[],trains:[9,10,0,4],det:'mod',
+  hint:'n % 3 은 n을 3으로 나눈 나머지예요. 0 % 3 = 0 이에요.',win:'n % 3 == 0 이면 3의 배수. 0도 3으로 나누어떨어져요.'},
+ {name:'보스: 수학식 함정',v:'temp',rule:SW_RULE+' 👑 C는 수학과 다르게 계산할 수도 있어요!',st:['A','B'],br:[{c:{k:'chain',n1:18,n2:25},to:0}],els:1,edit:[],trains:[20,30,5],det:'range',
+  hint:'C는 왼쪽부터 계산해요. (18 <= temp)는 0 또는 1이 되고, 0 <= 25 와 1 <= 25 는 둘 다 참이에요.',win:'18 <= temp <= 25 는 항상 참이라 모든 열차가 A역으로 갔어요! 올바른 식은 temp >= 18 && temp <= 25.'}
+];
+MODES.switch.data=SWT;
+const RL_MAXH=5,RS={hearts:RL_MAXH,stars:[],fails:0,br:null,fast:false};
+const rlst=()=>(S.mode==='switch'?SWT:RAIL)[S.i];
+const rlEsc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const rlDur=ms=>RS.fast?ms*.45:ms;
+const rlTF=b=>b?'참':'거짓';
+function rlReset(){RS.hearts=RL_MAXH;RS.stars=[];RS.fails=0}
+function rlCondStr(c,v){if(c.k==='chain')return `${c.n1} <= ${v} <= ${c.n2}`;return c.k==='cmp'?`${v} ${c.op} ${c.n}`:c.k==='and'?`${v} ${c.op1} ${c.n1} ${c.lop} ${v} ${c.op2} ${c.n2}`:c.k==='mod'?`${v} % ${c.m} == ${c.r}`:`${v} ${c.fixed?'==':'='} ${c.n}`}
+function rlEval(c,x,v){
+  if(c.k==='cmp'){const ok=RL_OPS[c.op](x,c.n);return{ok,txt:`${x} ${c.op} ${c.n} → ${rlTF(ok)}`}}
+  if(c.k==='and'){const a=RL_OPS[c.op1](x,c.n1),b=RL_OPS[c.op2](x,c.n2),ok=c.lop==='&&'?a&&b:a||b;return{ok,txt:`(${x} ${c.op1} ${c.n1}: ${rlTF(a)}) ${c.lop} (${x} ${c.op2} ${c.n2}: ${rlTF(b)}) → ${rlTF(ok)}`}}
+  if(c.k==='chain'){const a=c.n1<=x?1:0,ok=a<=c.n2;return{ok,txt:`(${c.n1} <= ${x}) 의 값 ${a}, 그다음 ${a} <= ${c.n2} → ${rlTF(ok)}`}}
+  if(c.k==='mod'){const r=x%c.m,ok=r===c.r;return{ok,txt:`${x} % ${c.m} = ${r}, ${r} == ${c.r} → ${rlTF(ok)}`}}
+  if(c.fixed){const ok=x===c.n;return{ok,txt:`${x} == ${c.n} → ${rlTF(ok)}`}}
+  const ok=c.n!==0;return{ok,x2:c.n,txt:`${v} = ${c.n} → ${v}에 ${c.n}을 넣음! 식의 값 ${c.n} → ${rlTF(ok)}`};
+}
+function rlRoute(stg,br,x){
+  const checks=[];let cur=x;
+  for(let i=0;i<br.length;i++){const r=rlEval(br[i].c,cur,stg.v);checks.push({i,ok:r.ok,txt:r.txt});if(r.x2!=null)cur=r.x2;if(r.ok)return{checks,to:br[i].to,via:i}}
+  return{checks,to:stg.els,via:-1};
+}
+function rlXs(n){return n===1?[230]:n===2?[150,440]:[120,300,480]}
+function rlStPos(stg,k){const n=stg.br.length,xs=rlXs(n);if(k===stg.els)return{x:735,y:200,bx:735,by:156};
+  /* station k sits at the branch slot (current line order) that sends trains to k */
+  const slot=RS.br.findIndex(b=>b.to===k);return{x:xs[slot]+150,y:90,bx:xs[slot]+150,by:48}}
+function rlDraw(){
+  const stg=rlst(),n=stg.br.length,xs=rlXs(n),NS='http://www.w3.org/2000/svg';
+  let h=`<path class="tie" d="M0 200 H770"/><path class="trk" d="M0 200 H770"/>`;
+  xs.forEach((x,i)=>{h+=`<path class="tie" d="M${x} 200 L${x+60} 90 H${x+170}"/><path class="trk" d="M${x} 200 L${x+60} 90 H${x+170}"/><text class="sig" id="rlSig${i}" x="${x}" y="236" fill="#d8cff5">?</text>`});
+  stg.st.forEach((s,k)=>{const p=rlStPos(stg,k);h+=`<g class="stn" id="rlSt${k}"><rect x="${p.bx-48}" y="${p.by-22}" width="96" height="44" rx="10" fill="${RL_COL[k]}"/><text x="${p.bx-10}" y="${p.by+1}" fill="#fff" style="fill:#fff">${s}역</text><text class="cnt" id="rlCnt${k}" x="${p.bx+30}" y="${p.by+1}" text-anchor="middle">0</text></g>`});
+  h+=`<g id="rlMarks"></g><g class="train" id="rlTrain" style="opacity:0"><rect x="-32" y="-16" width="64" height="32" rx="9"/><text id="rlTx" x="0" y="0">0</text></g>`;
+  $('rlSvg').innerHTML=h;
+  rlLabels();
+}
+function rlLabels(){const stg=rlst();stg.br.forEach((b,i)=>{const t=$('rlSig'+i);if(t){t.textContent=i?'else if':'if';t.setAttribute('class','sig');t.setAttribute('fill','#d8cff5')}})}
+function rlBoard(){
+  rlDraw();const stg=rlst();RS.cnt=stg.st.map(()=>0);
+  $('rlQ').replaceChildren(mk('b','🚃 '+stg.v+' ='),...stg.trains.map((x,j)=>mk('span',String(x),S.mode==='rail'&&j<(RS.ti||0)?'ok':null)));
+  rlBub(S.mode==='rail'?'조건을 맞추고 ▶ 열차 보내기를 누르세요':'▶ 열차 출발을 누르세요','');
+  $('rlCode').querySelectorAll('.rlln').forEach(l=>l.classList.remove('now'));
+  if(S.mode==='rail')rlWait();
+}
+/* 선로 설계: 다음 열차가 출발선에서 기다림 */
+function rlWait(){
+  const stg=rlst(),ti=RS.ti||0;if(ti>=stg.trains.length)return;
+  const x=stg.trains[ti],g=$('rlTrain');
+  $('rlTx').textContent=x;g.style.transition='none';g.style.transform='translate(45px,200px)';g.style.opacity=1;
+  $('rlQ').querySelectorAll('span').forEach((c,j)=>c.classList.toggle('now',j===ti));
+  $('rlRun').textContent=`▶ ${stg.v} = ${x} 열차 보내기`;
+  rlBub(`🚃 ${stg.v} = ${x} 열차가 기다려요. 조건을 확인하고 ▶ 보내세요 (${ti+1}/${stg.trains.length})`,'');
+}
+function rlBub(t,c){const b=$('rlBub');b.textContent=t;b.className='rlbub'+(c?' '+c:'')}
+function rlHud(){$('rlHearts').textContent='❤'.repeat(Math.max(0,RS.hearts))+'🤍'.repeat(RL_MAXH-Math.max(0,RS.hearts))}
+function rlE(i,f){
+  const stg=rlst(),c=RS.br[i].c,v=c[f];
+  if(!stg.edit.includes(f))return `<span>${rlEsc(v)}</span>`;
+  if(f==='op'||f==='lop'||f==='op1'||f==='op2')return `<button class="rlop" data-b="${i}" data-f="${f}">${rlEsc(v)}</button>`;
+  return `<span class="rldial"><button data-b="${i}" data-f="${f}" data-d="1" aria-label="올리기">▲</button><b>${v}</b><button data-b="${i}" data-f="${f}" data-d="-1" aria-label="내리기">▼</button></span>`;
+}
+function rlCode(){
+  const stg=rlst(),v=stg.v;
+  const lines=RS.br.map((b,i)=>{
+    const c=b.c;let cond;
+    if(c.k==='cmp')cond=`${v} ${rlE(i,'op')} ${rlE(i,'n')}`;
+    else if(c.k==='and')cond=`${v} ${rlE(i,'op1')} ${rlE(i,'n1')} ${rlE(i,'lop')} ${v} ${rlE(i,'op2')} ${rlE(i,'n2')}`;
+    else if(c.k==='mod')cond=`${v} % ${rlE(i,'m')} == ${rlE(i,'r')}`;
+    else if(c.k==='chain')cond=`${c.n1} <= ${v} <= ${c.n2}`;
+    else cond=c.fixed?`${v} == ${c.n}<span class="rlfix">✔ 수정됨</span>`:`<button class="rlsus" data-s="v">${v}</button><button class="rlsus" data-s="eq">=</button><button class="rlsus" data-s="n">${c.n}</button>`;
+    const up=stg.reorder?(i?`<button class="rlup" data-up="${i}" aria-label="위로">⇅</button>`:`<span class="rlup" style="visibility:hidden">⇅</span>`):'';
+    return `<div class="rlln" data-l="${i}">${up}<span class="rlkw">${i?'else if':'if'}</span> (${cond})  <span class="rlfn">printf</span>("${stg.st[b.to]}역");</div>`;
+  });
+  const up=stg.reorder?`<span class="rlup" style="visibility:hidden">⇅</span>`:'';
+  lines.push(`<div class="rlln" data-l="e">${up}<span class="rlkw">else</span>  <span class="rlfn">printf</span>("${stg.st[stg.els]}역");   <span class="rlcm">// 모두 거짓일 때</span></div>`);
+  $('rlCode').innerHTML=lines.join('');
+}
+function renderRail(){
+  const stg=rlst();RS.br=JSON.parse(JSON.stringify(stg.br));RS.fails=0;RS.ti=0;
+  if(S.mode==='switch')$('rlRun').textContent='▶ 열차 출발';
+  $('rlSign').innerHTML=`<b>${S.i+1}. ${rlEsc(stg.name)}</b> · ${stg.rule}`;
+  rlCode();rlBoard();rlHud();$('rlRun').disabled=false;$('rlReset').disabled=false;
+  $('rlReset').hidden=S.mode==='switch';$('rlDecide').hidden=S.mode!=='switch';swBtns(false);
+}
+/* ---- 레일 전환기 (읽기) ---- */
+let swWait=null;
+function swBtns(on){$('rlT').disabled=!on;$('rlF').disabled=!on}
+function swPick(v){if(swWait){const r=swWait;swWait=null;swBtns(false);r(v)}}
+$('rlT').addEventListener('click',()=>swPick(true));
+$('rlF').addEventListener('click',()=>swPick(false));
+const swAsk=()=>new Promise(r=>{swWait=r;swBtns(true)});
+const swNote=o=>new Promise(r=>showNote({...o,next:()=>{note.hidden=true;r()}}));
+async function swRun(){
+  if(S.busy||!S.run||!det.hidden||!note.hidden)return;
+  S.busy=true;const tok=++S.tok;$('rlRun').disabled=true;
+  rlBoard();
+  const stg=rlst(),br=RS.br,xs=rlXs(br.length),chips=[...$('rlQ').querySelectorAll('span')],cnt=stg.st.map(()=>0),g=$('rlTrain'),lines=$('rlCode');
+  const hlL=id=>lines.querySelectorAll('.rlln').forEach(l=>l.classList.toggle('now',l.dataset.l===String(id)));
+  for(let t=0;t<stg.trains.length;t++){
+    const x=stg.trains[t];chips.forEach((c,j)=>c.classList.toggle('now',j===t));
+    $('rlTx').textContent=x;g.style.transition='none';g.style.transform='translate(-40px,200px)';g.style.opacity=1;void g.getBoundingClientRect();
+    const R=rlRoute(stg,br,x);let miss=false;
+    for(const ck of R.checks){
+      if(!await rlMove(g,[[xs[ck.i]-40,200]],tok))return;
+      hlL(ck.i);const kw=ck.i?'else if':'if',cs=rlCondStr(br[ck.i].c,stg.v);
+      rlBub(`🚦 ${kw} (${cs})  —  ${stg.v} = ${x} 이면? 레버를 당기세요!`,'');
+      const pick=await swAsk();if(tok!==S.tok)return;
+      const sg=$('rlSig'+ck.i);sg.textContent=ck.ok?'참 ↗':'거짓 →';sg.setAttribute('class','sig '+(ck.ok?'t':'f'));
+      if(pick===ck.ok){rlBub(`✔ 맞아요! ${ck.txt}`,ck.ok?'t':'f');await sleep(rlDur(900));if(tok!==S.tok)return}
+      else{
+        miss=true;RS.fails++;RS.hearts--;rlHud();shake();
+        const over=RS.hearts<=0,card=DET[stg.det],body=mk('div');
+        body.innerHTML=`<p><b>${rlEsc(kw)} (${rlEsc(cs)})</b> 에서 ${stg.v} = ${x} 이면</p><div class="rltrace">${rlEsc(ck.txt)}</div><p>그래서 ${ck.ok?'↗ 위 선로(참)':'→ 직진(거짓)'}가 맞아요.</p><div class="rlhint">💡 ${rlEsc(stg.hint)}</div><p>남은 하트 ${'❤'.repeat(Math.max(0,RS.hearts))||'없음'}</p>`;
+        addLog(cs,false,`${stg.v} = ${x} → ${ck.ok?'참':'거짓'}`);
+        await swNote({c:'var(--no)',head:`앗! 반대로 보냈어요 (${pick?'참':'거짓'} ✖)`,body:[body],hint:'열차는 올바른 길로 다시 보낼게요.',btn:over?'결과 보기 ▶':'계속 ▶',more:[card.t+' 자세히',()=>showDetail(card)]});
+        if(tok!==S.tok)return;
+        if(over){S.busy=false;rlFinish(false);return}
+      }
+      if(ck.ok){if(!await rlMove(g,[[xs[ck.i],200],[xs[ck.i]+60,90],[xs[ck.i]+150,90]],tok))return}
+    }
+    if(R.via<0){hlL('e');rlBub('모든 조건이 거짓 → else 선로로','f');await sleep(rlDur(500));if(!await rlMove(g,[[735,200]],tok))return}
+    cnt[R.to]++;$('rlCnt'+R.to).textContent=cnt[R.to];rlMark(R.to,!miss);chips[t].classList.add(miss?'bad':'ok');
+    rlBub(`${stg.v} = ${x} → ${stg.st[R.to]}역 도착`,'t');await sleep(rlDur(600));if(tok!==S.tok)return;
+    g.style.opacity=0;rlLabels();hlL(null);
+  }
+  chips.forEach(c=>c.classList.remove('now'));
+  S.busy=false;$('rlRun').disabled=false;
+  const last=S.i===SWT.length-1,st=Math.max(1,3-RS.fails);RS.stars[S.i]=st;S.right++;S.score+=st*10;pop(stage.clientWidth/2,stage.clientHeight*.4,'+'+st*10);
+  let bonus='';if(RS.fails===0&&RS.hearts<RL_MAXH){RS.hearts++;bonus='<p>❤ 실수 없이 통과! 하트 +1</p>'}
+  rlHud();hud();addLog(rlCondStr(br[0].c,stg.v),RS.fails===0,'→ 모든 열차 도착');
+  const body=mk('div');body.innerHTML=`<p>${rlEsc(stg.win)}</p>`+bonus;const card=DET[stg.det];
+  showNote({c:'var(--yes)',head:'모든 열차 도착! '+'⭐'.repeat(st),body:[body],hint:'다 읽었으면 다음 스테이지로!',btn:last?'결과 보기 ▶':'다음 스테이지 ▶',more:[card.t+' 자세히',()=>showDetail(card)],
+    next:()=>{note.hidden=true;if(last)rlFinish(true);else{S.i++;render()}}});
+}
+$('rlCode').addEventListener('click',e=>{
+  if(S.busy||!note.hidden)return;
+  const b=e.target.closest('button');if(!b)return;const stg=rlst();
+  if(b.dataset.up){const i=+b.dataset.up;[RS.br[i-1],RS.br[i]]=[RS.br[i],RS.br[i-1]];rlCode();rlBoard();return}
+  if(b.dataset.s){
+    if(b.dataset.s==='eq'){RS.br[0].c.fixed=true;rlCode();rlBoard();rlBub('🔧 = 를 == 로 고쳤어요! 출발해 보세요','t')}
+    else{rlBub('🔍 이 부분은 문제없어요. 다른 곳을 찾아보세요','');b.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:240})}
+    return;
+  }
+  const i=+b.dataset.b,f=b.dataset.f;if(isNaN(i)||!f)return;const c=RS.br[i].c;
+  if(b.dataset.d){const [lo,hi]=f==='m'?[1,5]:f==='r'?[0,4]:stg.rng,st=(f==='m'||f==='r')?1:stg.step;c[f]=Math.max(lo,Math.min(hi,c[f]+st*(+b.dataset.d)))}
+  else{const list=f==='lop'?['&&','||']:(stg.ops||['>','>=','<','<=','==','!=']);c[f]=list[(list.indexOf(c[f])+1)%list.length]}
+  rlCode();rlBoard();
+});
+async function rlMove(g,pts,tok,mult=1){
+  for(const [x,y] of pts){
+    const m=/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(g.style.transform)||[0,0,0];
+    const d=Math.hypot(x-m[1],y-m[2]),t=d/(RS.fast?1100:520)/mult;
+    g.style.transition=`transform ${t}s linear`;g.style.transform=`translate(${x}px,${y}px)`;
+    await sleep(t*1000);if(tok!==S.tok)return false;
+  }
+  return true;
+}
+function rlMark(k,ok){const p=rlStPos(rlst(),k),t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('class','mark');t.setAttribute('x',p.bx+62);t.setAttribute('y',p.by+10);t.setAttribute('fill',ok?'#7fffd4':'#ff8a8a');t.textContent=ok?'✔':'✖';$('rlMarks').append(t);setTimeout(()=>t.remove(),1400)}
+/* 열차 한 대를 지금 조건(br)대로 보냄. quick이면 최종 점검용으로 빠르게 */
+async function rlSend(x,br,tok,quick,chip){
+  const stg=rlst(),xs=rlXs(br.length),g=$('rlTrain'),lines=$('rlCode'),mult=quick?2.6:1,sp=quick?.35:1;
+  const hlL=id=>lines.querySelectorAll('.rlln').forEach(l=>l.classList.toggle('now',l.dataset.l===String(id)));
+  $('rlTx').textContent=x;g.style.opacity=1;
+  if(quick){g.style.transition='none';g.style.transform='translate(-40px,200px)';void g.getBoundingClientRect()}
+  const R=rlRoute(stg,br,x);
+  for(const ck of R.checks){
+    if(!await rlMove(g,[[xs[ck.i],200]],tok,mult))return null;
+    hlL(ck.i);rlBub(`${ck.i?'else if':'if'} (${rlCondStr(br[ck.i].c,stg.v)}) : ${ck.txt}`,ck.ok?'t':'f');
+    const sg=$('rlSig'+ck.i);sg.textContent=ck.ok?'참 ↗':'거짓 →';sg.setAttribute('class','sig '+(ck.ok?'t':'f'));
+    await sleep(rlDur(ck.ok?750:650)*sp);if(tok!==S.tok)return null;
+    if(ck.ok&&!await rlMove(g,[[xs[ck.i]+60,90],[xs[ck.i]+150,90]],tok,mult))return null;
+  }
+  if(R.via<0){hlL('e');rlBub('모든 조건이 거짓 → else','f');await sleep(rlDur(450)*sp);if(!await rlMove(g,[[735,200]],tok,mult))return null}
+  const arrived=R.to,want=stg.want(x),ok=arrived===want;
+  RS.cnt[arrived]++;$('rlCnt'+arrived).textContent=RS.cnt[arrived];
+  rlMark(arrived,ok);if(chip){chip.classList.remove('ok','bad');chip.classList.add(ok?'ok':'bad')}
+  if(!ok){$('rlSt'+want).classList.add('flash');shake()}
+  rlBub(`${stg.v} = ${x} → ${stg.st[arrived]}역 ${ok?'✔ 정답!':'✖ '+stg.st[want]+'역이어야 해요'}`,ok?'t':'f');
+  await sleep(rlDur(ok?650:1300)*sp);if(tok!==S.tok)return null;
+  g.style.opacity=0;rlLabels();hlL(null);stg.st.forEach((s,k)=>$('rlSt'+k).classList.remove('flash'));
+  return {x,to:arrived,want,ok,checks:R.checks,via:R.via};
+}
+async function rlRun(){
+  if(S.busy||!S.run||!det.hidden||!note.hidden)return;
+  const stg=rlst();if((RS.ti||0)>=stg.trains.length)return;
+  S.busy=true;const tok=++S.tok;$('rlRun').disabled=true;$('rlReset').disabled=true;
+  const chips=[...$('rlQ').querySelectorAll('span')],br=JSON.parse(JSON.stringify(RS.br));
+  const r=await rlSend(stg.trains[RS.ti],br,tok,false,chips[RS.ti]);if(!r)return;
+  S.busy=false;$('rlRun').disabled=false;$('rlReset').disabled=false;
+  if(r.ok){
+    RS.ti++;
+    if(RS.ti<stg.trains.length){rlWait();rlBub(`✔ ${stg.v} = ${r.x} 열차 도착! 다음 열차가 왔어요. 조건을 확인하고 보내세요 (${RS.ti+1}/${stg.trains.length})`,'t')}
+    else rlFinal();
+    return;
+  }
+  /* 한 대가 잘못 감: 멈추고 설명 → 같은 열차로 다시 */
+  RS.fails++;RS.hearts--;rlHud();
+  const over=RS.hearts<=0,card=DET[stg.det],body=mk('div');
+  body.innerHTML=`<div class="rltrace">${rlEsc(r.checks.map(c=>(c.i?'else if':'if')+' ('+rlCondStr(br[c.i].c,stg.v)+') : '+c.txt).join('\n')+(r.via<0?'\n모두 거짓 → else':''))}\n→ ${stg.st[r.to]}역 ✖ (${stg.st[r.want]}역이어야 해요)</div><div class="rlhint">💡 힌트: ${stg.hint}</div><p>남은 하트 ${'❤'.repeat(Math.max(0,RS.hearts))||'없음'}</p>`;
+  addLog(rlCondStr(br[0].c,stg.v),false,`→ ${stg.v} = ${r.x} 잘못 감`);
+  showNote({c:'var(--no)',head:`${stg.v} = ${r.x} 열차가 ${stg.st[r.to]}역으로 잘못 갔어요 🚧`,body:[body],hint:'조건을 고친 뒤 같은 열차를 다시 보내세요.',
+    btn:over?'결과 보기 ▶':'조건 고치기 ▶',more:[card.t+' 자세히',()=>showDetail(card)],
+    next:()=>{note.hidden=true;if(over)rlFinish(false);else{rlBoard()}}});
+}
+/* 모든 열차가 한 대씩 통과하면, 마지막 조건으로 전체를 다시 보내 점검 */
+async function rlFinal(){
+  const stg=rlst();S.busy=true;const tok=++S.tok;$('rlRun').disabled=true;$('rlReset').disabled=true;
+  rlBub('🔍 최종 점검: 지금 조건으로 모든 열차를 한 번에 다시 보내요!','');await sleep(rlDur(1200));if(tok!==S.tok)return;
+  rlDraw();RS.cnt=stg.st.map(()=>0);
+  const chips=[...$('rlQ').querySelectorAll('span')],br=JSON.parse(JSON.stringify(RS.br)),res=[];
+  chips.forEach(c=>c.classList.remove('ok','bad','now'));
+  for(let t=0;t<stg.trains.length;t++){chips.forEach((c,j)=>c.classList.toggle('now',j===t));const r=await rlSend(stg.trains[t],br,tok,true,chips[t]);if(!r)return;res.push(r)}
+  chips.forEach(c=>c.classList.remove('now'));
+  S.busy=false;$('rlRun').disabled=false;$('rlReset').disabled=false;
+  rlJudge(res,br);
+}
+function rlJudge(res,br){
+  const stg=rlst(),good=res.every(r=>r.ok),last=S.i===RAIL.length-1;let head,html;
+  const code=br.map((b,i)=>`${i?'else if':'if'} (${rlCondStr(b.c,stg.v)})  → ${stg.st[b.to]}역`).join('\n')+`\nelse  → ${stg.st[stg.els]}역`;
+  const lines=res.map(r=>`${stg.v} = ${r.x} → ${stg.st[r.to]}역 ${r.ok?'✔':'✖ ('+stg.st[r.want]+'역이어야 해요)'}`).join('\n');
+  html=`<div class="rltrace">${rlEsc(code)}</div><div class="rltrace">${rlEsc(lines)}</div>`;
+  if(good){
+    const st=Math.max(1,3-RS.fails);RS.stars[S.i]=st;S.right++;S.score+=st*10;pop(stage.clientWidth/2,stage.clientHeight*.4,'+'+st*10);
+    let bonus='';if(RS.fails===0&&RS.hearts<RL_MAXH){RS.hearts++;bonus='<p>❤ 한 번에 성공! 하트 +1</p>'}
+    head='모든 열차 도착! '+'⭐'.repeat(st);html+=`<p>${stg.win}</p>`+bonus;
+  }else{
+    RS.fails++;RS.hearts--;
+    const bad=res.filter(r=>!r.ok),f=bad[0];
+    head=`최종 점검 실패: 열차 ${bad.length}대가 잘못 갔어요 🚧`;
+    html=`<p>중간에 조건을 바꾸면서 앞에서 통과했던 열차가 이제는 잘못 가요. 모든 열차에 맞는 조건이어야 해요!</p>`+html;
+    html+=`<p><b>${stg.v} = ${f.x}</b> 열차: ${rlEsc(f.checks.map(c=>(c.i?'else if':'if')+' → '+c.txt).join(' / '))}${f.via<0?' / 모두 거짓 → else':''} → ${stg.st[f.to]}역</p>`;
+    html+=`<div class="rlhint">💡 힌트: ${stg.hint}</div><p>남은 하트 ${'❤'.repeat(Math.max(0,RS.hearts))||'없음'}</p>`;
+  }
+  rlHud();hud();addLog(rlCondStr(br[0].c,stg.v),good,good?'→ 모두 도착':'→ '+res.filter(r=>!r.ok).length+'대 잘못 감');
+  const body=mk('div');body.innerHTML=html;const over=!good&&RS.hearts<=0,card=DET[stg.det];
+  showNote({c:good?'var(--yes)':'var(--no)',head,body:[body],hint:good?'다 읽었으면 다음 스테이지로!':'조건을 고쳐서 다시 출발해 보세요.',
+    btn:good?(last?'결과 보기 ▶':'다음 스테이지 ▶'):(over?'결과 보기 ▶':'조건 고치기 ▶'),more:[card.t+' 자세히',()=>showDetail(card)],
+    next:()=>{note.hidden=true;if(good){if(last)rlFinish(true);else{S.i++;render()}}else if(over)rlFinish(false);else{RS.ti=res.findIndex(r=>!r.ok);rlBoard()}}});
+}
+function rlFinish(clear){
+  const D=S.mode==='switch'?SWT:RAIL;
+  S.run=false;const tot=RS.stars.reduce((a,b)=>a+(b||0),0),max=D.length*3,pct=tot/max;
+  const big=!tot?'':pct>=.9?'★★★':pct>=.6?'★★☆':'★☆☆';
+  const msg=clear?(pct>=.9?'완벽해요! 조건문 선로 관제사예요.':pct>=.6?'잘했어요! 경계값과 else if 순서를 거의 정확히 다뤄요.':'클리어! 별이 적은 스테이지를 한 번 더 해 보세요.')
+    :`하트를 모두 써서 ${S.i+1}번 스테이지에서 멈췄어요. 개념 카드를 읽고 다시 도전해 보세요!`;
+  const list=D.map((r,i)=>`${i+1}. ${r.name} ${RS.stars[i]?'⭐'.repeat(RS.stars[i]):'—'}`).join('   ');
+  showNote({c:clear?'var(--int)':'var(--no)',head:(clear?'🏆 모든 선로 정상 운행! ':'💔 게임 오버 ')+big,
+    body:[`모은 별 ${tot} / ${max} · 점수 ${S.score}점. ${msg}`,mk('br'),mk('small',list),mk('br'),'오른쪽 개념 카드를 누르면 if, else if, 관계·논리 연산자, = 와 == 의 자세한 설명이 나와요.'],
+    btn:'처음부터 다시 ▶',next:()=>{note.hidden=true;start()}});
+}
+$('rlRun').addEventListener('click',()=>S.mode==='switch'?swRun():rlRun());
+$('rlReset').addEventListener('click',()=>{if(S.busy||!note.hidden)return;RS.br=JSON.parse(JSON.stringify(rlst().br));rlCode();rlBoard()});
+$('rlSpeed').addEventListener('click',()=>{RS.fast=!RS.fast;$('rlSpeed').textContent='속도: '+(RS.fast?'빠름':'보통')});
+
+/* ---------- 공통 ---------- */
+function render(){S.busy=false;hud();({flow:renderFlow,switch:renderRail,rail:renderRail,gate:renderGate,vend:renderVend})[S.mode]()}
+function start(){Object.assign(S,{run:true,busy:false,i:0,score:0,right:0,streak:0});S.tok++;rlReset();note.hidden=true;det.hidden=true;ov.hidden=true;render()}
+function setMode(m){
+  S.mode=m;S.run=false;S.busy=false;S.tok++;S.i=0;S.score=0;S.right=0;note.hidden=true;det.hidden=true;
+  const sec=k=>MODES[k].sec||k;
+  for(const k in MODES){$('t-'+k).setAttribute('aria-pressed',k===m);$('m-'+sec(k)).hidden=sec(k)!==sec(m)}
+  render();$('ovT').textContent=MODES[m].name;$('ovP').textContent=MODES[m].intro;ov.hidden=false;
+}
+for(const k in MODES)$('t-'+k).addEventListener('click',()=>setMode(k));
+$('go').addEventListener('click',start);
+$('next').addEventListener('click',()=>{if(onNext)onNext()});
+$('nMore').addEventListener('click',()=>{if(onMore)onMore()});
+$('cards').replaceChildren(...CARDS.map(([k,t])=>{const b=mk('button',t,VIDEOS[k]?'hasv':null);b.addEventListener('click',()=>showDetail(DET[k]));return b}));
+addEventListener('keydown',e=>{
+  if(!vid.hidden){if(e.key==='Escape')vClose();else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();vToggle()}else if(e.key==='ArrowRight')$('vNextS').click();else if(e.key==='ArrowLeft')$('vPrev').click();return}
+  if(e.key==='Escape'&&!det.hidden){det.hidden=true;return}
+  if(!det.hidden)return;
+  if(!note.hidden&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(onNext)onNext();return}
+  if(S.mode==='switch'&&note.hidden&&swWait&&(e.key==='1'||e.key==='2')){e.preventDefault();swPick(e.key==='1');return}
+  if(S.run&&!S.busy&&note.hidden&&S.mode!=='rail'&&S.mode!=='switch'&&/^[1-4]$/.test(e.key)){const box=$({flow:'fCh',gate:'gCh',vend:'vCh'}[S.mode]);const b=box.querySelectorAll('button')[+e.key-1];if(b&&!b.disabled){e.preventDefault();b.click()}}
+});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S.mode==='gate'&&!S.busy&&note.hidden)renderGate()},200)});
+setMode('flow');
+}
+</script>
+<style>@media(max-width:600px){header .brand{flex-wrap:wrap;row-gap:8px}header .brand>a:first-child{margin-right:100px!important}}</style><script>(function(){var a=document.createElement('a');a.href='c.html';a.textContent='◀ 게임 목록';
+a.style.cssText='display:inline-flex;align-items:center;flex:none;margin-right:12px;padding:8px 14px;border-radius:12px;background:#fff;color:#241a3a;border:3px solid #241a3a;box-shadow:0 3px 0 #241a3a;font:800 15px system-ui,sans-serif;text-decoration:none;white-space:nowrap';
+var b=document.querySelector('header .brand');if(b)b.insertBefore(a,b.firstChild);else{a.style.position='fixed';a.style.left='10px';a.style.top='10px';a.style.zIndex='9999';document.body.appendChild(a)}})();</script></body>
+</html>

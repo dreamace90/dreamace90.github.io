@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C 배열 아케이드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--cab:#ffd23f;--scr:#241b35;--scr2:#3b2b5c;--ink:#1d1630;--int:#3a86ff;--dbl:#fb5607;--chr:#ff006e;--paper:#fffaf0;--mut:#5b5070;--yes:#0fb38a;--no:#e5383b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--cab);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(16px,4vw)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:58px;height:auto;background:#fff;border-radius:14px;padding:4px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.brand small{display:block;font:15px Jua,sans-serif;color:var(--mut);line-height:1.1}
+h1{font:400 clamp(30px,5vw,44px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-.01em}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button,.btn{font:19px Jua,sans-serif;min-height:44px;padding:6px 16px;border-radius:14px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--cab)}
+.tabs button:active,.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible{outline:3px solid var(--chr);outline-offset:3px}
+.btn.sub{font-size:17px;padding:4px 12px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+.btn.go{background:var(--yes);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.hud{margin-left:auto;display:flex;gap:18px;align-items:center;font:22px Jua,sans-serif;white-space:nowrap}
+.hud b{font:700 20px "JetBrains Mono",monospace}
+main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.hud{margin-left:0}}
+.stage{position:relative;height:clamp(640px,82vh,740px);border-radius:24px;border:8px solid var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+ background:radial-gradient(1.6px 1.6px at 12% 18%,#fff9,#0000),radial-gradient(1.2px 1.2px at 32% 42%,#fff7,#0000),radial-gradient(2px 2px at 68% 12%,#fffb,#0000),radial-gradient(1.2px 1.2px at 84% 36%,#fff7,#0000),linear-gradient(var(--scr),var(--scr2))}
+.stage.shake{animation:shake .32s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.sec{position:absolute;inset:0;display:flex;flex-direction:column;gap:9px;padding:12px;overflow:auto}
+.sign{flex:none;background:var(--cab);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:4px 12px;font:18px/1.35 Jua,sans-serif;box-shadow:0 3px 0 #0006}
+.sign b{color:var(--chr);font-weight:400}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;flex:none}
+@media(max-width:600px){.split{grid-template-columns:minmax(0,1fr)}}
+.codep{list-style:none;margin:0;padding:8px 4px;background:#00000055;border:2px solid #ffffff22;border-radius:14px;font:500 clamp(13px,1.7vw,15px)/1.55 "JetBrains Mono",monospace;color:#e9e3ff;overflow:auto}
+.codep li{display:flex;gap:8px;padding:0 8px;border-radius:7px;white-space:pre}
+.codep .ln{color:#8f83b5;width:1.4em;text-align:right;flex:none}
+.codep li.now{background:var(--cab);color:var(--ink)}
+.codep li.now .ln{color:var(--ink)}
+.codep li.done{color:#9fe8c8}
+.side2{display:flex;flex-direction:column;gap:8px}
+.vars{display:flex;flex-wrap:wrap;gap:6px}
+.vbox{background:#fff;color:var(--ink);font:700 16px "JetBrains Mono",monospace;padding:3px 12px;border-radius:9px;border:3px solid var(--int);transition:background .2s}
+.vbox.flash{background:#ffe7a3}
+.con{background:#000a;color:#b8f2d8;font:700 15px/1.35 "JetBrains Mono",monospace;padding:6px 10px;border-radius:8px;white-space:pre-wrap;min-height:34px}
+.msg{flex:none;min-height:40px;display:flex;align-items:center;padding:5px 12px;border-radius:12px;background:#ffffff14;font:700 15px/1.4 "JetBrains Mono",monospace;color:#fff}
+.msg.t{background:#0fb38a33;color:#9fffe0}.msg.f{background:#e5383b33;color:#ffc2c4}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:none}
+.ctl .btn{min-height:40px;font-size:17px}
+.hearts{font:20px Jua,sans-serif;color:#fff;margin-left:auto;white-space:nowrap}
+.chs{display:flex;flex-wrap:wrap;gap:8px}
+.chs button{min-height:44px;border-radius:12px;border:3px solid var(--ink);background:var(--paper);font:700 15px "JetBrains Mono",monospace;color:var(--ink);box-shadow:0 4px 0 #000a;cursor:pointer;padding:4px 14px}
+.chs button.good{background:#b8f2d8}.chs button.bad{background:#ffc2cf}
+/* lockers */
+.arrs{flex:none;display:flex;flex-direction:column;gap:10px;padding:8px;border-radius:14px;background:#0003;overflow-x:auto}
+.arow{display:flex;align-items:flex-end;gap:6px;flex-wrap:nowrap;position:relative}
+.arow .lk{flex:0 1 60px;min-width:30px}
+.aname{font:700 18px "JetBrains Mono",monospace;color:var(--cab);width:3.2em;text-align:right;padding-bottom:12px}
+.lk{position:relative;width:clamp(44px,6.4vw,60px);height:clamp(54px,7vw,68px);border-radius:8px;background:linear-gradient(#8a7cc0,#6a58a0);border:3px solid #2c2147;display:flex;align-items:center;justify-content:center;font:700 clamp(16px,2.2vw,21px) "JetBrains Mono",monospace;color:#fff;cursor:pointer;transition:transform .15s,background .2s}
+.lk::before{content:"";position:absolute;top:6px;left:50%;width:40%;height:4px;margin-left:-20%;border-radius:2px;background:#0004}
+.lk .ix{position:absolute;top:calc(100% + 2px);left:0;right:0;text-align:center;font:700 12px "JetBrains Mono",monospace;color:#cfc4f2}
+.lk:hover{transform:translateY(-3px)}
+.lk.set{background:linear-gradient(#ffe08a,#ffd23f);color:var(--ink)}
+.lk.lit{background:linear-gradient(#7dffcf,#0fb38a);color:var(--ink)}
+.lk.pop{animation:lkpop .45s}
+@keyframes lkpop{40%{transform:scale(1.18)}}
+.lk.near{background:linear-gradient(#9aa0ac,#6b7280);border-style:dashed;margin-left:10px}
+.lk.near .ix{color:#ffd8a8}
+.lk.broken{background:linear-gradient(#ff8a8a,#e5383b);animation:shake .4s}
+.lk.target{outline:3px dashed var(--cab);outline-offset:2px}
+.lk.cur{box-shadow:0 0 0 4px #fff}
+.lk.wrong{background:linear-gradient(#ff8a8a,#e5383b)}
+.grid2{display:grid;gap:5px;align-items:center}
+.grid2 .rl,.grid2 .cl{font:700 13px "JetBrains Mono",monospace;color:#cfc4f2;text-align:center}
+.grid2 .lk{width:clamp(38px,5.4vw,50px);height:clamp(34px,4.6vw,44px)}
+.grid2 .lk::before{display:none}
+.layers{display:flex;gap:16px;flex-wrap:wrap}
+.layer h4{margin:0 0 4px;font:16px Jua,sans-serif;color:var(--cab)}
+.oob{font:17px Jua,sans-serif;min-height:40px;padding:4px 14px;border-radius:12px;border:3px dashed #fff;background:#e5383b55;color:#fff;cursor:pointer}
+.robot{position:absolute;top:-34px;left:0;font-size:30px;line-height:1;transition:left .35s ease-in-out;z-index:3;transform:translateX(-50%);pointer-events:none}
+.pwrap{position:relative;padding-top:34px}
+/* patrol code */
+.pcode{flex:none;background:var(--paper);color:var(--ink);border-radius:14px;border:4px solid var(--ink);padding:6px 12px;font:600 clamp(14px,1.8vw,17px)/1.5 "JetBrains Mono",monospace;overflow-x:auto}
+.pl{display:flex;align-items:center;white-space:pre;min-height:1.6em;border-radius:8px;padding:0 4px}
+.pl.now{background:#ffe7a3}
+.kw{color:#7b2cbf;font-weight:700}.fn{color:var(--dbl)}.cm{color:#8a8199;font-weight:500;font-size:.85em}
+.dial{display:inline-flex;flex-direction:column;align-items:center;margin:0 3px;vertical-align:middle}
+.dial button{border:0;background:var(--ink);color:var(--cab);width:2.4em;height:1.05em;line-height:1;font-size:.68em;cursor:pointer;padding:0}
+.dial button:first-child{border-radius:8px 8px 0 0}.dial button:last-child{border-radius:0 0 8px 8px}
+.dial b{display:block;min-width:2.4em;text-align:center;background:#fff;border-left:3px solid var(--ink);border-right:3px solid var(--ink);color:var(--int)}
+.opb{font:700 1em "JetBrains Mono",monospace;margin:0 3px;padding:0 7px;border-radius:10px;border:3px solid var(--ink);background:#fff;color:var(--chr);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.card{font:700 1em "JetBrains Mono",monospace;padding:1px 10px;border-radius:10px;border:3px solid var(--ink);background:#e9f2ff;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.card::after{content:" ⇅";color:var(--chr);font-size:.8em}
+.trace{font:600 14px/1.5 "JetBrains Mono",monospace;background:#efe8d8;border-radius:10px;padding:6px 10px;margin:6px 0;white-space:pre-wrap}
+.hintx{background:#fff3c4;border-left:5px solid var(--cab);padding:5px 10px;border-radius:8px;margin:6px 0;font-size:15px}
+/* overlays */
+.ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#1d163088;z-index:5;overflow:auto}
+.ovc{background:var(--paper);border:4px solid var(--ink);border-radius:22px;padding:20px 22px;max-width:500px;box-shadow:0 8px 0 var(--ink)}
+.ovc h2{font:400 30px/1.1 Jua,sans-serif;margin:0 0 8px}
+.ovc p{margin:0 0 14px}
+.note{position:absolute;z-index:4;left:10px;right:10px;bottom:10px;max-height:66%;overflow:auto;background:var(--paper);border:4px solid var(--c,var(--ink));border-radius:18px;padding:12px 14px;box-shadow:0 6px 0 #0006}
+.note h3{font:400 23px/1.15 Jua,sans-serif;margin:0 0 4px;color:var(--c,var(--ink))}
+.note p{margin:0 0 6px;font-size:15px}
+.nrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.nrow .hint{font-size:13px;color:var(--mut)}
+.nbtns{display:flex;gap:8px;margin-left:auto}
+pre{margin:0;overflow-x:auto;background:var(--ink);color:#f4f0ff;border-radius:12px;padding:9px 12px;font:500 14px/1.6 "JetBrains Mono",monospace}
+pre .cm{color:#9d8fc4}
+.det{position:absolute;z-index:7;inset:10px;overflow:auto;background:var(--paper);border:4px solid var(--c);border-radius:18px;padding:14px 18px;box-shadow:0 6px 0 #0006}
+.det .dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.det h2{font:400 clamp(24px,3.4vw,32px)/1.1 Jua,sans-serif;margin:0;color:var(--c)}
+.det h3{font:400 20px/1.2 Jua,sans-serif;margin:14px 0 4px}
+.det p{margin:6px 0 8px}
+.det ul{margin:0;padding-left:20px}
+.det .x{font-size:17px;padding:4px 14px;min-height:40px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #1d163022;vertical-align:top}
+th{width:9em;font:700 14px "JetBrains Mono",monospace}
+.scorepop{position:absolute;font:26px Jua,sans-serif;color:#fff;text-shadow:0 3px 0 #0007;pointer-events:none;animation:rise .8s forwards;white-space:nowrap;z-index:6}
+@keyframes rise{to{transform:translate(-50%,-60px);opacity:0}}
+/* side */
+.side{display:grid;gap:16px}
+.scard{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:16px 18px;box-shadow:0 5px 0 var(--ink)}
+.scard h2{font:400 24px/1.15 Jua,sans-serif;margin:0 0 8px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cards button{min-height:46px;text-align:left;padding:8px 12px;border-radius:12px;border:2px solid var(--ink);background:#fff;font:17px Jua,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.cards button:hover{background:#fff3c4}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+#log li{display:flex;gap:8px;align-items:baseline}
+#log .r{font:13px Jua,sans-serif;padding:0 7px;border-radius:7px;color:#fff;white-space:nowrap}
+#log code{font:700 13px "JetBrains Mono",monospace;white-space:pre}
+.help{font-size:14px;color:var(--mut);margin:10px 0 0}
+@media(max-width:600px){.stage{height:clamp(700px,92vh,820px)}.logo{width:48px}}
+@media(prefers-reduced-motion:reduce){.stage.shake,.lk.pop,.scorepop{animation:none}.robot{transition:none}}
+/* 영상 강의 */
+.det .vbtn{margin-left:auto;font-size:17px;padding:4px 14px;min-height:40px;background:var(--chr);color:#fff}
+.vid{--yes:#0fb38a;--no:#e5383b;position:absolute;z-index:9;inset:8px;display:flex;flex-direction:column;gap:6px;background:#120d1f;border:4px solid var(--ink);border-radius:18px;padding:8px 10px;color:#fff}
+.vtop{display:flex;align-items:center;gap:10px;flex:none}
+.vtop b{font:400 22px Jua,sans-serif;color:var(--cab)}
+.vtop .x{margin-left:auto;font-size:16px;padding:2px 12px;min-height:36px}
+.vscr{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 80% 10%,#3b2b5c,#1d1630 70%);cursor:pointer}
+.vch{position:absolute;left:12px;top:8px;font:15px Jua,sans-serif;color:#cfc4f2;background:#ffffff14;padding:1px 10px;border-radius:999px}
+.vboard{position:absolute;inset:40px 14px 92px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.vcode{margin:0;background:#00000066;border:2px solid #ffffff22;border-radius:12px;padding:26px 16px 14px;font:600 clamp(15px,2.1vw,21px)/2.5 "JetBrains Mono",monospace;color:#e9e3ff;white-space:pre;overflow:hidden}
+.vcode [data-p]{position:relative;border-radius:6px;padding:1px 3px;transition:background .3s,color .3s,box-shadow .3s}
+.vcode [data-p]::after{content:attr(data-l);position:absolute;left:0;top:-1.45em;font:13px/1 Jua,sans-serif;white-space:nowrap;padding:2px 6px;border-radius:6px;background:#ffffff22;color:#fff;opacity:0;transition:opacity .3s}
+.vcode [data-p].on::after{opacity:1}
+.vcode [data-p].on{box-shadow:0 0 0 3px #ffffff55;color:#fff}
+.vcode [data-p=int].on,.vcode [data-p=int].on::after{background:var(--int)}
+.vcode [data-p=dbl].on,.vcode [data-p=dbl].on::after{background:var(--dbl)}
+.vcode [data-p=chr].on,.vcode [data-p=chr].on::after{background:var(--chr)}
+.vcode [data-p=ok].on,.vcode [data-p=ok].on::after{background:var(--yes)}
+.vcode [data-p=bad].on,.vcode [data-p=bad].on::after{background:var(--no)}
+.vcode [data-p=hot].on{background:var(--cab);color:var(--ink)}.vcode [data-p=hot].on::after{background:#b58f00}
+.vbytes{display:grid;gap:8px;margin-top:12px}
+.vbrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.vbrow.bits .cells{order:3;width:100%!important}
+.vbrow.bits .cells span{font-size:14px;letter-spacing:.06em}
+.vbrow b{flex:none;width:6.2em;font:400 16px Jua,sans-serif;color:#fff}
+.vbrow .cells{display:flex;gap:3px}
+.vbrow .cells span{flex:1;min-width:0;height:40px;border-radius:6px;background:var(--c);display:grid;place-items:center;font:700 12px "JetBrains Mono",monospace;color:#fff;box-shadow:inset 0 -4px 0 #0003;overflow:hidden}
+.vbrow em{flex:none;font:400 15px Jua,sans-serif;font-style:normal;color:#cfc4f2;white-space:nowrap}
+.vchips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.vchips span{background:#fff;color:var(--ink);border:4px solid var(--c);border-radius:14px;padding:4px 14px;font:700 26px/1.2 "JetBrains Mono",monospace;text-align:center;animation:vin .3s}
+.vchips small{display:block;font:15px/1.2 Jua,sans-serif;color:var(--mut)}
+@keyframes vin{from{transform:scale(.6);opacity:0}}
+.vpan{display:flex;flex-direction:column;gap:10px}
+.vvars{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.vi{background:#fff;color:var(--ink);font:700 22px "JetBrains Mono",monospace;border:4px solid var(--int);border-radius:12px;padding:4px 14px;transition:transform .25s;white-space:nowrap}
+.vi.bump{transform:scale(1.15)}
+.vinote{font:16px Jua,sans-serif;color:var(--cab)}
+.vcalc{font:700 17px "JetBrains Mono",monospace;padding:6px 12px;border-radius:10px;background:#0fb38a44;color:#9fffe0}
+.vcalc.no{background:#e5383b55;color:#ffc2c4}
+.vout{background:#000a;color:#b8f2d8;font:700 17px/1.4 "JetBrains Mono",monospace;padding:8px 12px;border-radius:10px;white-space:pre;min-height:44px;overflow:hidden}
+.vout::before{content:"출력";display:block;font:13px Jua,sans-serif;color:#8f83b5}
+.vtitle{position:absolute;inset:40px 20px 92px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.vtitle h2{margin:0;font:400 clamp(34px,6vw,58px)/1.1 Jua,sans-serif;color:var(--cab)}
+.vtitle p{margin:0;font:600 clamp(15px,2.2vw,21px)/1.4 "JetBrains Mono","Noto Sans KR",monospace;color:#fff;background:#ffffff12;padding:4px 14px;border-radius:10px;white-space:pre}
+.vprof{position:absolute;left:12px;bottom:12px;font-size:44px;line-height:1}
+.vprof.talk{animation:talk .35s infinite alternate}
+@keyframes talk{to{transform:translateY(-4px) rotate(-3deg)}}
+.vsub{position:absolute;left:70px;right:12px;bottom:12px;min-height:58px;display:flex;align-items:center;background:#000c;border-radius:12px;padding:6px 14px;font:700 clamp(15px,2vw,19px)/1.45 "Noto Sans KR",sans-serif}
+.vbig{position:absolute;inset:0;display:grid;place-items:center;background:#0008;font:400 30px Jua,sans-serif;color:#fff;text-align:center}
+.vbig span{display:block;font-size:84px;line-height:1}
+.vprog{flex:none;position:relative;height:12px;border-radius:6px;background:#ffffff22;cursor:pointer}
+.vprog i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--chr)}
+.vprog u{position:absolute;top:-3px;width:3px;height:18px;background:#fff;border-radius:2px}
+.vctl{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vctl button{font:17px Jua,sans-serif;min-height:38px;padding:2px 12px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.vctl .vpp{background:var(--cab);color:var(--ink);border-color:var(--cab);min-width:64px}
+.vctl .tm{font:700 14px "JetBrains Mono",monospace;color:#cfc4f2}
+.vctl .vnote{font-size:13px;color:#cfc4f2;margin-left:auto}
+.vchap{flex:none;display:flex;gap:6px;flex-wrap:wrap}
+.vchap button{font:14px Jua,sans-serif;padding:2px 10px;min-height:30px;border-radius:999px;border:2px solid #ffffff44;background:#ffffff10;color:#fff;cursor:pointer}
+.vchap button.on{background:var(--cab);color:var(--ink);border-color:var(--cab)}
+@media(prefers-reduced-motion:reduce){.vprof.talk,.vchips span{animation:none}}
+.vcode [data-p^=s].on{background:var(--cab);color:var(--ink)}.vcode [data-p^=s].on::after{background:#b58f00}
+.vvars{gap:12px}
+.vbx{width:92px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.vbx small{font:700 13px "JetBrains Mono",monospace;color:#fff;background:var(--c);padding:0 8px;border-radius:6px}
+.vbx b{display:grid;place-items:center;width:100%;height:60px;background:#fff;color:var(--ink);border:4px solid var(--c);border-radius:6px 6px 16px 16px;font:700 22px "JetBrains Mono",monospace;transition:transform .25s,box-shadow .25s;white-space:nowrap;overflow:hidden}
+.vbx b.trash{background:#d9d3e8;color:#6d6390}
+.vbx span{font:700 17px "JetBrains Mono",monospace;color:#fff}
+.vbx.on b{box-shadow:0 0 0 4px var(--cab)}
+.vbx.bump b{transform:scale(1.12)}
+.cards button.hasv::before{content:"🎬 "}
+.vcode [data-l=""]::after{display:none}
+.varr{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px}
+.vablk{display:grid;gap:6px}
+.vcap{font:15px Jua,sans-serif;color:var(--cab)}
+.varow{display:flex;align-items:flex-start;gap:8px}
+.varow>b{flex:none;min-width:2.4em;font:700 18px/44px "JetBrains Mono",monospace;color:#fff}
+.vcells{display:flex;gap:4px}
+.vcell{width:50px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.vcell i{display:grid;place-items:center;width:100%;height:44px;background:#fff;color:var(--ink);border:3px solid var(--int);border-radius:6px 6px 12px 12px;font:700 19px "JetBrains Mono",monospace;font-style:normal;white-space:nowrap;overflow:hidden;transition:box-shadow .25s,background .25s}
+.vcell i.trash{background:#d9d3e8;color:#6d6390}
+.vcell small{font:700 13px "JetBrains Mono",monospace;color:#cfc4f2;white-space:nowrap}
+.vcell.hi i{box-shadow:0 0 0 4px var(--cab)}
+.vcell.ok i{background:#bff3e3;border-color:var(--yes)}
+.vcell.bad i{background:#ffc2c4;border-color:var(--no)}
+.vcell.ghost i{border-style:dashed;border-color:#ffffff88;background:#ffffff18;color:#fff}
+.vcell.ghost.bad i{border-color:var(--no);background:#e5383b55}
+.vcell.ghost small{color:#ffb3b5}
+.vablk.sm .vcell{width:32px}.vablk.sm .vcell i{height:30px;font-size:14px;border-width:2px}.vablk.sm .varow>b{font-size:13px;line-height:30px;min-width:2.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><img class="logo" src="data:image/png;base64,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" alt="학교 로고"><div><small>프로그래밍언어기초 I</small><h1>C 배열 아케이드</h1></div></div>
+  <div class="tabs" role="group" aria-label="게임 모드">
+    <button id="t-keep" aria-pressed="true">사물함 관리인</button>
+    <button id="t-patrol" aria-pressed="false">순찰 로봇</button>
+    <button id="t-seat" aria-pressed="false">좌석표와 창고</button>
+  </div>
+  <div class="hud"><span>점수 <b id="score">0</b></span><span id="prog"></span></div>
+</header>
+<main>
+<div class="stage" id="stage">
+  <!-- 읽기 엔진: 사물함 관리인 + 좌석표 읽기 -->
+  <section class="sec" id="secR">
+    <div class="sign" id="rSign"></div>
+    <div class="split">
+      <ol class="codep" id="rCode"></ol>
+      <div class="side2"><div class="vars" id="rVars"></div><div class="con" id="rCon">출력: </div></div>
+    </div>
+    <div class="arrs" id="rArr"></div>
+    <div class="msg" id="rMsg"></div>
+    <div class="chs" id="rCh"></div>
+    <div class="ctl"><button class="oob" id="rOob">🚫 범위 밖!</button><button class="btn go" id="rNext" disabled>다음 줄 ▶</button><span class="hearts" id="rHearts"></span></div>
+  </section>
+  <!-- 쓰기 엔진: 순찰 로봇 -->
+  <section class="sec" id="secP" hidden>
+    <div class="sign" id="pSign"></div>
+    <div class="arrs"><div class="pwrap" id="pArr"></div></div>
+    <div class="vars" id="pVars"></div>
+    <div class="con" id="pCon">출력: </div>
+    <div class="msg" id="pMsg"></div>
+    <div class="pcode" id="pCode"></div>
+    <div class="ctl"><button class="btn go" id="pRun">▶ 순찰 시작</button><button class="btn sub" id="pReset">↺ 처음 값</button><button class="btn sub" id="pSpeed">속도: 보통</button><span class="hearts" id="pHearts"></span></div>
+  </section>
+  <!-- 쓰기 엔진: 좌석표 불 켜기 -->
+  <section class="sec" id="secG" hidden>
+    <div class="sign" id="gSign"></div>
+    <div class="split"><div class="pcode" id="gCode"></div><div class="arrs" id="gArr"></div></div>
+    <div class="msg" id="gMsg"></div>
+    <div class="ctl"><button class="btn go" id="gRun">▶ 불 켜기</button><button class="btn sub" id="gReset">↺ 처음 값</button><span class="hearts" id="gHearts"></span></div>
+  </section>
+  <div class="note" id="note" hidden aria-live="polite">
+    <h3 id="nHead"></h3><div id="nBody"></div>
+    <div class="nrow"><span class="hint" id="nHint"></span><span class="nbtns"><button class="btn sub" id="nMore"></button><button class="btn" id="next"></button></span></div>
+  </div>
+  <div class="det" id="det" hidden role="dialog" aria-labelledby="dT"></div>
+    <div class="vid" id="vid" hidden role="dialog" aria-label="영상 강의">
+      <div class="vtop"><b id="vT"></b><button class="btn x" id="vX">닫기</button></div>
+      <div class="vscr" id="vScr">
+        <span class="vch" id="lvCh"></span>
+        <div class="vboard" id="vBoard">
+          <div><pre class="vcode" id="lvCode"></pre><div class="vbytes" id="vBytes"></div><div class="vchips" id="vChips"></div><div class="varr" id="vArr"></div></div>
+          <div class="vpan"><div class="vvars" id="vVars"></div><div class="vinote" id="vINote"></div><div class="vcalc" id="vCalc"></div><div class="vout" id="vOut"></div></div>
+        </div>
+        <div class="vtitle" id="vTitle"></div>
+        <div class="vprof" id="vProf">🧑‍🏫</div>
+        <div class="vsub" id="vSub"></div>
+        <div class="vbig" id="vBig" hidden></div>
+      </div>
+      <div class="vprog" id="vProg"><i id="vFill"></i></div>
+      <div class="vctl"><button id="vPrev" aria-label="이전 장면">⏮</button><button class="vpp" id="vPP">⏸</button><button id="vNextS" aria-label="다음 장면">⏭</button>
+        <span class="tm" id="vTm"></span><button id="vMute">🔊 소리</button><button id="vRate">속도 1×</button><span class="vnote" id="vNote"></span></div>
+      <div class="vchap" id="vChap"></div>
+    </div>
+  <div class="ov" id="ov"><div class="ovc"><h2 id="ovT"></h2><p id="ovP"></p><button class="btn" id="go">시작하기</button></div></div>
+</div>
+<aside class="side">
+  <section class="scard">
+    <h2>개념 카드</h2>
+    <div class="cards" id="cards"></div>
+    <p class="help">카드를 누르면 게임 화면에 자세한 설명과 예제, 🎬 영상 강의가 열려요. 틀렸을 때 나오는 설명 카드의 "자세히" 버튼으로도 볼 수 있어요.</p>
+  </section>
+  <section class="scard">
+    <h2>최근 기록</h2>
+    <ul id="log"><li style="color:var(--mut)">아직 기록이 없어요. 게임을 시작해 보세요.</li></ul>
+  </section>
+</aside>
+</main>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ================= 개념 카드 ================= */
+const DET={
+ decl:{t:'배열 선언',c:'var(--int)',lead:'같은 자료형의 값 여러 개를 번호 붙은 칸에 한꺼번에 담아요. 사물함 한 줄을 만든다고 생각하세요.',rows:[['int a[5];','int 칸 5개짜리 배열 a'],['a[0] ~ a[4]','칸 이름 (번호 = 인덱스)'],['크기','선언할 때 정하고 바꿀 수 없어요']],
+  rules:['자료형 배열이름[칸 수]; 로 선언해요.','칸 하나하나는 보통 변수처럼 써요: a[2] = 7;'],warn:['초기화하지 않은 칸에는 쓰레기값이 들어 있어요.'],code:'int a[5];\na[0] = 3;\na[4] = 6;\nprintf("%d", a[0] + a[4]);   // 9'},
+ idx0:{t:'인덱스는 0부터',c:'var(--chr)',lead:'첫 칸은 a[1]이 아니라 a[0]이에요. 칸이 n개면 마지막 칸은 a[n-1]이에요.',rows:[['int a[5]','a[0] a[1] a[2] a[3] a[4]'],['첫 칸','a[0]'],['마지막 칸','a[4] (= a[5 - 1])']],
+  rules:['for (i = 0; i < 5; i++) 로 돌면 정확히 0~4를 지나요.','거꾸로: for (i = 4; i >= 0; i--)'],warn:['for (i = 1; i <= 5; i++) 는 a[0]을 빠뜨리고 a[5]에 접근해요.'],code:'int a[5] = {3, 5, 2, 8, 1};\nfor (i = 4; i >= 0; i--)\n    printf("%d ", a[i]);   // 1 8 2 5 3'},
+ oob:{t:'범위 밖 접근',c:'var(--no)',lead:'a[5], a[-1]처럼 없는 칸에 접근해도 C는 막아 주지 않아요. 옆에 있는 다른 변수의 메모리를 망가뜨릴 수 있어요.',rows:[['int a[5]','쓸 수 있는 칸: a[0] ~ a[4]'],['a[5] = 9;','컴파일은 되지만 위험! 옆 메모리를 덮어씀'],['결과','값이 이상해지거나 프로그램이 죽음']],
+  rules:['인덱스는 항상 0 이상, 크기 미만인지 확인해요.','반복 조건은 i < 크기 로 써요.'],warn:['오류 메시지 없이 다른 변수가 바뀌어서 찾기 아주 어려운 버그가 돼요.'],code:'int a[5];\nint score = 100;\na[5] = 9;          // 범위 밖!\nprintf("%d", score); // 100이 아닐 수도 있어요'},
+ init:{t:'배열 초기화 { }',c:'var(--int)',lead:'선언하면서 { } 안에 값을 차례로 써서 채울 수 있어요.',rows:[['int a[5] = {4, 7};','4 7 0 0 0 (남은 칸은 0)'],['int a[5] = {0};','모든 칸 0'],['int b[] = {1, 2, 3};','크기를 생략하면 개수로 정해짐 → 3칸'],['int c[5];','초기화 안 함 → 쓰레기값']],
+  rules:['{ } 초기화는 선언할 때만 쓸 수 있어요.','일부만 쓰면 나머지는 0으로 채워져요.'],warn:['선언 뒤에 a = {1, 2}; 처럼 쓸 수는 없어요.'],code:'int a[5] = {4, 7};\nprintf("%d %d", a[1], a[3]);   // 7 0'},
+ expr:{t:'인덱스에 식 쓰기',c:'var(--dbl)',lead:'[ ] 안에는 정수가 되는 식은 무엇이든 쓸 수 있어요. 먼저 [ ] 안을 계산해서 칸 번호를 정해요.',rows:[['a[i]','i의 값이 칸 번호'],['a[i+1]','i+1을 먼저 계산'],['a[a[0]]','안쪽 a[0]의 값이 칸 번호']],
+  rules:['안쪽부터 차례로 계산해요.'],warn:['식의 결과가 범위 밖이면 역시 위험해요.'],code:'int a[5] = {3, 0, 4, 1, 2};\nprintf("%d", a[a[0]]);   // a[3] → 1'},
+ loop:{t:'배열과 for',c:'var(--yes)',lead:'배열은 for와 짝꿍이에요. i를 0부터 크기-1까지 바꾸며 a[i]로 모든 칸을 차례로 다뤄요.',rows:[['for (i = 0; i < 5; i++)','i = 0, 1, 2, 3, 4'],['a[i]','i번째 칸'],['합계','sum += a[i];']],
+  rules:['조건은 i < 크기','시작은 i = 0'],warn:['i <= 5 로 쓰면 a[5]까지 가서 범위 밖이에요.'],code:'int a[5] = {3, 5, 2, 8, 1}, i, sum = 0;\nfor (i = 0; i < 5; i++)\n    sum += a[i];\nprintf("%d", sum);   // 19'},
+ acc:{t:'합계 · 개수 · 최댓값',c:'var(--dbl)',lead:'반복 전에 누적 변수를 한 번 준비하고, 반복 안에서 한 칸씩 반영해요.',rows:[['합계','sum = 0; → sum += a[i];'],['개수','cnt = 0; → if (조건) cnt++;'],['최댓값','max = a[0]; → if (a[i] > max) max = a[i];']],
+  rules:['초기화는 반복문 앞에서 딱 한 번!','최댓값은 0이 아니라 a[0]으로 시작해요.','값을 검사할 땐 a[i], 위치를 검사할 땐 i'],warn:['sum = 0;을 반복 안에 두면 매번 0으로 지워져요.','max = 0으로 시작하면 모든 값이 음수일 때 0이 나와요.'],
+  code:'int max = a[0];\nfor (i = 1; i < 5; i++)\n    if (a[i] > max) max = a[i];'},
+ copy:{t:'배열 복사',c:'var(--chr)',lead:'배열은 = 로 통째로 대입할 수 없어요. for로 한 칸씩 복사해야 해요.',rows:[['b = a;','컴파일 오류'],['b[i] = a[i];','for 안에서 한 칸씩 복사 (O)'],['a[i] = b[i];','방향이 반대 → a가 망가짐']],
+  rules:['대입은 오른쪽 값을 왼쪽 칸에 넣어요: 받는 쪽 = 주는 쪽'],warn:['배열 이름 자체는 칸이 아니라서 = 의 왼쪽에 올 수 없어요.'],code:'int a[5] = {3, 5, 2, 8, 1}, b[5], i;\nfor (i = 0; i < 5; i++)\n    b[i] = a[i];'},
+ arr2:{t:'2차원 배열',c:'var(--int)',lead:'행과 열이 있는 표예요. seat[행][열] 순서로 써요.',rows:[['int s[3][5];','3행 5열, 칸 15개'],['s[1][3]','1행(두 번째 줄) 3열(네 번째 칸)'],['초기화','{{1, 2, 3}, {4, 5, 6}}']],
+  rules:['앞 번호 = 행(줄), 뒤 번호 = 열(칸)','이중 for: 바깥 i는 행, 안쪽 j는 열'],warn:['행과 열을 바꿔 쓰면 엉뚱한 칸이 바뀌어요.','행도 열도 0부터 시작해요.'],code:'int s[3][5] = {0};\nfor (j = 0; j < 5; j++)\n    s[1][j] = 1;   // 1행 전체'},
+ arr3:{t:'3차원 배열',c:'var(--dbl)',lead:'2차원 표가 여러 층으로 쌓인 모양이에요. box[층][행][열].',rows:[['int box[2][3][4];','2층 × 3행 × 4열 = 24칸'],['box[1][2][3]','1층의 2행 3열'],['반복','삼중 for (층, 행, 열)']],
+  rules:['맨 앞 번호부터 큰 묶음(층) → 행 → 열'],warn:['각 번호마다 범위가 달라요: 층 0~1, 행 0~2, 열 0~3'],code:'int box[2][3][4] = {0};\nbox[1][2][3] = 1;'}
+};
+const CARDS=['decl','idx0','oob','init','expr','loop','acc','copy','arr2','arr3'];
+
+/* ================= ① 사물함 관리인 (읽기) ================= */
+const KEEP=[
+ {name:'0번부터 시작',det:'idx0',sign:'코드가 실행될 때 <b>값이 들어갈 사물함</b>을 누르세요. 첫 칸 번호를 조심!',
+  code:['int a[5];   // 칸 5개','a[0] = 3;','a[1] = 8;','a[4] = 6;'],arrs:{a:{dims:[5]}},
+  steps:[{ln:1,k:'put',arr:'a',at:[0],val:3,ex:'a[0]은 첫 번째 칸이에요. 배열 번호는 0부터!'},
+         {ln:2,k:'put',arr:'a',at:[1],val:8,ex:'a[1]은 두 번째 칸이에요.'},
+         {ln:3,k:'put',arr:'a',at:[4],val:6,ex:'칸이 5개면 번호는 0~4. a[4]가 마지막 칸이에요.'}],
+  win:'int a[5]는 a[0]부터 a[4]까지 5칸이에요. 첫 칸은 0번!'},
+ {name:'범위 밖',det:'oob',sign:'사물함은 0~4번뿐이에요. 없는 칸이면 <b>🚫 범위 밖!</b>을 누르세요. 바로 옆에는 score 변수가 살아요.',
+  code:['int a[5];','int score = 100;','a[2] = 7;','a[5] = 9;','printf("%d", score);'],arrs:{a:{dims:[5]}},near:{name:'score',v:100,after:'a'},
+  steps:[{ln:2,k:'put',arr:'a',at:[2],val:7,ex:'a[2]는 세 번째 칸이에요.'},
+         {ln:3,k:'put',arr:'a',at:'oob',val:9,ex:'a[5]는 없는 칸이에요(0~4만 있음). C는 막지 않고 옆 메모리를 덮어써요 — score가 망가졌어요!'},
+         {ln:4,k:'ask',q:'score를 출력하면?',ch:['100 그대로','망가진 값이 나올 수 있다 (예: 9)','컴파일 오류'],ans:'망가진 값이 나올 수 있다 (예: 9)',out:'9',ex:'범위 밖 접근은 컴파일 오류가 나지 않아요. 대신 옆 변수가 몰래 바뀌는 무서운 버그가 돼요.'}],
+  win:'범위 밖 a[5]는 컴파일 오류 없이 옆 변수 score를 망가뜨렸어요. 인덱스는 항상 0 ~ 크기-1!'},
+ {name:'초기화 { }',det:'init',sign:'{ } 로 초기화한 배열이에요. ? 칸에 무엇이 들었을지 생각하며 풀어 보세요.',
+  code:['int a[5] = {4, 7};','printf("%d", a[1]);','printf("%d", a[3]);','int b[] = {1, 2, 3};'],arrs:{a:{dims:[5],v:[4,7,0,0,0],hide:true}},
+  steps:[{ln:1,k:'read',arr:'a',at:[1],ex:'{4, 7}은 a[0] = 4, a[1] = 7이에요. a[1]을 읽어 7을 출력해요.'},
+         {ln:2,k:'ask',q:'a[3]에 들어 있는 값은?',ch:['0','쓰레기값','7','4'],ans:'0',reveal:'a',out:'0',ex:'일부만 초기화하면 나머지 칸은 모두 0으로 채워져요.'},
+         {ln:3,k:'ask',q:'배열 b는 몇 칸일까요?',ch:['3칸','0칸','컴파일 오류','10칸'],ans:'3칸',ex:'크기를 비워 두면 { } 안의 값 개수만큼 칸이 만들어져요.'}],
+  win:'int a[5] = {4, 7}; → 4 7 0 0 0. 남은 칸은 0, 크기를 생략하면 값 개수만큼!'},
+ {name:'인덱스에 식',det:'expr',sign:'[ ] 안의 식을 먼저 계산해서 칸 번호를 정해요. i 값을 보세요!',
+  code:['int a[5] = {0};','int i = 2;','a[i] = 5;','a[i + 1] = a[i] * 2;','a[i - 2] = a[i + 1] + 1;'],arrs:{a:{dims:[5],v:[0,0,0,0,0]}},vars:{i:2},
+  steps:[{ln:2,k:'put',arr:'a',at:[2],val:5,ex:'i가 2니까 a[i]는 a[2]예요.'},
+         {ln:3,k:'put',arr:'a',at:[3],val:10,ex:'i + 1 = 3 → a[3]에 a[2] * 2 = 10을 넣어요.'},
+         {ln:4,k:'put',arr:'a',at:[0],val:11,ex:'i - 2 = 0 → a[0]에 a[3] + 1 = 11을 넣어요.'}],
+  win:'[ ] 안을 먼저 계산해 칸 번호를 정해요. a[i+1]은 "i+1번 칸"이에요.'},
+ {name:'배열 속 배열',det:'expr',sign:'a[a[0]]처럼 [ ] 안에 배열이 또 있으면 <b>안쪽부터</b> 계산해요.',
+  code:['int a[5] = {3, 0, 4, 1, 2};','printf("%d", a[a[0]]);','a[a[4]] = 9;','printf("%d", a[a[1]]);'],arrs:{a:{dims:[5],v:[3,0,4,1,2]}},
+  steps:[{ln:1,k:'read',arr:'a',at:[3],ex:'안쪽 a[0] = 3 → a[3]을 읽어요. 값은 1.'},
+         {ln:2,k:'put',arr:'a',at:[2],val:9,ex:'안쪽 a[4] = 2 → a[2]에 9를 넣어요.'},
+         {ln:3,k:'read',arr:'a',at:[0],ex:'안쪽 a[1] = 0 → a[0]을 읽어요. 값은 3.'}],
+  win:'a[a[0]]은 안쪽 a[0]의 값을 칸 번호로 써요. 항상 안쪽부터!'},
+ {name:'보스: 배열 복사',det:'copy',sign:'👑 배열 a를 b로 복사하려고 해요. 코드를 따라가 보세요!',
+  code:['int a[3] = {6, 2, 9};','int b[3], i;','b = a;','for (i = 0; i < 3; i++)','    b[i] = a[i];'],arrs:{a:{dims:[3],v:[6,2,9]},b:{dims:[3]}},vars:{i:'?'},
+  steps:[{ln:2,k:'ask',q:'b = a; 를 실행하면?',ch:['컴파일 오류','b에 6, 2, 9가 복사됨','a가 비워짐'],ans:'컴파일 오류',ex:'배열 이름은 = 의 왼쪽에 올 수 없어요. 통째로 대입할 수 없어서 컴파일 오류가 나요. (이 줄은 지우고 아래 for로 복사해요.)'},
+         {ln:4,k:'put',arr:'b',at:[0],val:6,vars:{i:0},ex:'i = 0: b[0] = a[0] → 6'},
+         {ln:4,k:'put',arr:'b',at:[1],val:2,vars:{i:1},ex:'i = 1: b[1] = a[1] → 2'},
+         {ln:4,k:'put',arr:'b',at:[2],val:9,vars:{i:2},ex:'i = 2: b[2] = a[2] → 9. i가 3이 되면 3 < 3이 거짓이라 끝!'}],
+  win:'배열 복사는 b = a; 가 아니라 for로 b[i] = a[i]; 한 칸씩!'}
+];
+
+/* ================= ② 순찰 로봇 (쓰기) ================= */
+const P_OPS=['<','<=','>','>='];
+const PAT=[
+ {name:'합계 순찰',det:'idx0',goal:'💰 사물함 5칸의 합계를 구하세요! 로봇이 i번 칸을 차례로 순찰해요.',decl:'int a[5], i, sum;',
+  a:[3,5,2,8,1],test:[6,1,4,4,9],head:{A:1,op:'<=',B:5,dir:'++'},edit:['A','op','B'],vars:['sum'],
+  init:[{t:'sum = 0;',pos:'before',fn:c=>c.v.sum=0}],body:[{t:'sum += a[i];',fn:(c,i)=>c.v.sum+=c.g('a',i)}],
+  after:'printf("%d", sum);',result:c=>c.v.sum,expect:a=>a.reduce((x,y)=>x+y,0),
+  hint:'int a[5]의 칸 번호는 0~4예요. i는 0에서 시작해 5보다 작을 때까지!',win:'for (i = 0; i < 5; i++) 로 0~4번 칸을 정확히 한 번씩 순찰했어요.'},
+ {name:'누적 위치',det:'acc',goal:'💰 합계를 구해요. 이번엔 sum = 0; 카드의 위치를 정하세요 (카드를 누르면 위치가 바뀌어요).',decl:'int a[5], i, sum;',
+  a:[4,2,7,1,6],test:[5,5,5,5,5],head:{A:0,op:'<',B:5,dir:'++'},edit:['init'],vars:['sum'],
+  init:[{t:'sum = 0;',pos:'inside',fn:c=>c.v.sum=0},{t:'sum = 0;',pos:'before',fn:c=>c.v.sum=0}],body:[{t:'sum += a[i];',fn:(c,i)=>c.v.sum+=c.g('a',i)}],
+  after:'printf("%d", sum);',result:c=>c.v.sum,expect:a=>a.reduce((x,y)=>x+y,0),
+  hint:'반복 안에 sum = 0;이 있으면 칸마다 합계가 0으로 지워져요. 초기화는 반복 앞에서 한 번!',win:'누적 변수는 반복 앞에서 딱 한 번 0으로 준비해요.'},
+ {name:'짝수 세기',det:'acc',goal:'🔢 값이 짝수인 사물함이 몇 칸인지 세세요. 본문 카드를 골라요 (누르면 바뀌어요).',decl:'int a[5], i, cnt;',
+  a:[2,4,6,8,5],test:[7,1,3,10,5],head:{A:0,op:'<',B:5,dir:'++'},edit:['body'],vars:['cnt'],
+  init:[{t:'cnt = 0;',pos:'before',fn:c=>c.v.cnt=0}],
+  body:[{t:'cnt++;',fn:c=>c.v.cnt++},{t:'if (i % 2 == 0) cnt++;',fn:(c,i)=>{if(i%2===0)c.v.cnt++}},{t:'if (a[i] % 2 == 0) cnt++;',fn:(c,i)=>{if(c.g('a',i)%2===0)c.v.cnt++}},{t:'cnt += a[i];',fn:(c,i)=>c.v.cnt+=c.g('a',i)}],
+  after:'printf("%d", cnt);',result:c=>c.v.cnt,expect:a=>a.filter(x=>x%2===0).length,
+  hint:'i는 칸 번호, a[i]는 칸에 든 값이에요. "값이 짝수"를 검사해야 해요.',win:'if (a[i] % 2 == 0) — 칸 번호 i가 아니라 칸의 값 a[i]를 검사했어요.'},
+ {name:'최댓값',det:'acc',goal:'🏆 가장 큰 값을 찾으세요. 시작 값과 본문 카드를 골라요. 최종 점검은 다른 사물함 줄로 해요!',decl:'int a[5], i, max;',
+  a:[3,9,4,7,2],test:[-5,-2,-8,-3,-6],head:{A:0,op:'<',B:5,dir:'++'},edit:['init','body'],vars:['max'],
+  init:[{t:'max = 0;',pos:'before',fn:c=>c.v.max=0},{t:'max = a[0];',pos:'before',fn:c=>c.v.max=c.g('a',0)}],
+  body:[{t:'max = a[i];',fn:(c,i)=>c.v.max=c.g('a',i)},{t:'if (a[i] < max) max = a[i];',fn:(c,i)=>{if(c.g('a',i)<c.v.max)c.v.max=c.g('a',i)}},{t:'if (a[i] > max) max = a[i];',fn:(c,i)=>{if(c.g('a',i)>c.v.max)c.v.max=c.g('a',i)}}],
+  after:'printf("%d", max);',result:c=>c.v.max,expect:a=>Math.max(...a),
+  hint:'더 큰 값을 만나면 바꿔요(>). 시작 값을 0으로 하면 모든 값이 음수일 때 틀려요 → a[0]으로 시작!',win:'max = a[0]; 으로 시작해서 if (a[i] > max) max = a[i]; — 음수만 있어도 정확해요.'},
+ {name:'거꾸로 출력',det:'idx0',goal:'🔁 마지막 칸부터 첫 칸까지 거꾸로 출력하세요. i--로 거꾸로 순찰해요.',decl:'int a[5], i;',
+  a:[3,5,2,8,1],test:[9,4,6,1,7],head:{A:5,op:'>',B:0,dir:'--'},edit:['A','op','B'],vars:[],
+  init:[],body:[{t:'printf("%d ", a[i]);',fn:(c,i)=>c.out.push(c.g('a',i))}],
+  after:'',result:c=>c.out.join(' '),expect:a=>a.slice().reverse().join(' '),
+  hint:'마지막 칸은 a[4]예요(a[5]는 없음). 0번 칸까지 출력하려면 i >= 0.',win:'for (i = 4; i >= 0; i--) — 마지막 칸 4부터 첫 칸 0까지.'},
+ {name:'배열 복사',det:'copy',goal:'📋 a의 값을 b로 그대로 복사하세요. 본문 카드를 골라요.',decl:'int a[5], b[5], i;',hasB:true,
+  a:[3,5,2,8,1],test:[9,4,6,1,7],head:{A:0,op:'<',B:5,dir:'++'},edit:['body'],vars:[],
+  init:[],body:[{t:'b = a;',err:'배열은 = 로 통째로 대입할 수 없어요. 컴파일 오류!'},{t:'a[i] = b[i];',fn:(c,i)=>c.s('a',i,c.g('b',i))},{t:'b[i] = a[i];',fn:(c,i)=>c.s('b',i,c.g('a',i))}],
+  after:'',result:c=>c.b.join(' '),expect:a=>a.join(' '),
+  hint:'받는 쪽 = 주는 쪽. b가 받아야 하니까 b[i] = a[i];',win:'b[i] = a[i]; 를 for로 반복해서 한 칸씩 복사했어요.'},
+ {name:'보스: 최댓값의 위치',det:'acc',goal:'👑 가장 큰 값이 몇 번 칸에 있는지(인덱스) 찾으세요. pos는 지금까지 가장 큰 값의 칸 번호예요.',decl:'int a[5], i, pos;',
+  a:[3,9,4,7,2],test:[8,1,5,2,6],head:{A:0,op:'<=',B:5,dir:'++'},edit:['A','op','B','body'],vars:['pos'],
+  init:[{t:'pos = 0;',pos:'before',fn:c=>c.v.pos=0}],
+  body:[{t:'if (a[i] > pos) pos = i;',fn:(c,i)=>{if(c.g('a',i)>c.v.pos)c.v.pos=i}},{t:'if (a[i] > a[pos]) pos = a[i];',fn:(c,i)=>{if(c.g('a',i)>c.g('a',c.v.pos))c.v.pos=c.g('a',i)}},{t:'if (a[i] > a[pos]) pos = i;',fn:(c,i)=>{if(c.g('a',i)>c.g('a',c.v.pos))c.v.pos=i}}],
+  after:'printf("%d", pos);',result:c=>c.v.pos,expect:a=>a.indexOf(Math.max(...a)),
+  hint:'값끼리 비교(a[i] > a[pos])하고, 기억하는 건 칸 번호(pos = i)예요. 범위도 0~4!',win:'if (a[i] > a[pos]) pos = i; — 값은 a[ ]로 비교하고 위치는 i로 기억해요.'}
+];
+
+/* ================= ③ 좌석표와 창고 ================= */
+const SEAT=[
+ {type:'read',name:'좌석 찾기',det:'arr2',sign:'seat[<b>행</b>][<b>열</b>] — 불을 켤 좌석을 누르세요. 앞 번호가 줄(행), 뒤 번호가 칸(열)!',
+  code:['int seat[3][5] = {0};   // 3행 5열','seat[1][3] = 1;','seat[0][4] = 1;','seat[2][0] = 1;','seat[3][1] = 1;'],arrs:{seat:{dims:[3,5],v:[[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]}},lit:true,
+  steps:[{ln:1,k:'put',arr:'seat',at:[1,3],val:1,ex:'1행(두 번째 줄)의 3열(네 번째 칸). 행도 열도 0부터!'},
+         {ln:2,k:'put',arr:'seat',at:[0,4],val:1,ex:'0행(첫 줄)의 4열(마지막 칸).'},
+         {ln:3,k:'put',arr:'seat',at:[2,0],val:1,ex:'2행(마지막 줄)의 0열(첫 칸).'},
+         {ln:4,k:'put',arr:'seat',at:'oob',val:1,ex:'행은 0~2뿐이라 seat[3][1]은 범위 밖이에요!'}],
+  win:'seat[행][열]: 앞 번호는 줄, 뒤 번호는 칸. 둘 다 0부터 시작해요.'},
+ {type:'read',name:'표 초기화',det:'arr2',sign:'{{ }, { }} 로 초기화한 2차원 배열이에요. 읽을 칸을 누르세요.',
+  code:['int s[2][3] = {{1, 2, 3}, {4, 5, 6}};','printf("%d", s[1][0]);','printf("%d", s[0][2]);','printf("%d", s[1][1] + s[0][1]);'],arrs:{s:{dims:[2,3],v:[[1,2,3],[4,5,6]],hide:true}},
+  steps:[{ln:1,k:'read',arr:'s',at:[1,0],ex:'안쪽 { } 하나가 한 줄(행)이에요. 1행 = {4, 5, 6}, 그 0열 → 4.'},
+         {ln:2,k:'read',arr:'s',at:[0,2],ex:'0행 = {1, 2, 3}, 그 2열 → 3.'},
+         {ln:3,k:'ask',q:'s[1][1] + s[0][1] 의 값은?',ch:['7','5','9','4'],ans:'7',reveal:'s',out:'7',ex:'s[1][1] = 5, s[0][1] = 2 → 7.'}],
+  win:'{{1, 2, 3}, {4, 5, 6}} — 안쪽 { }가 한 행씩 채워요.'},
+ {type:'write',name:'한 줄 켜기',det:'arr2',dims:[3,5],sign:'💡 <b>1행 전체</b>(노란 점선 좌석)에 불을 켜세요. 숫자를 바꾸고 ▶ 불 켜기!',
+  target:[[1,0],[1,1],[1,2],[1,3],[1,4]],cfg:{A:1,B:4,R:0},F:{A:[0,6],B:[0,6],R:[0,4]},
+  code:(c,W)=>[`<span class="kw">for</span> (j = ${W('A')}; j &lt; ${W('B')}; j++)`,`    seat[${W('R')}][j] = 1;`],
+  cells:c=>{const o=[];for(let j=c.A;j<c.B;j++)o.push([c.R,j]);return o},
+  hint:'행 번호는 고정(1), 열 j가 0부터 4까지 움직여요 → j = 0; j < 5',win:'seat[1][j]에서 j가 0~4로 바뀌며 1행 전체를 켰어요.'},
+ {type:'write',name:'한 열 켜기',det:'arr2',dims:[3,5],sign:'💡 <b>2열 전체</b>(세로 한 줄)에 불을 켜세요. 칸 표기 카드를 누르면 바뀌어요.',
+  target:[[0,2],[1,2],[2,2]],cfg:{B:5,ord:0},F:{B:[0,6],ord:['[2][i]','[i][2]']},
+  code:(c,W)=>[`<span class="kw">for</span> (i = 0; i &lt; ${W('B')}; i++)`,`    seat${W('ord')} = 1;`],
+  cells:c=>{const o=[];for(let i=0;i<c.B;i++)o.push(c.ord===0?[2,i]:[i,2]);return o},
+  hint:'세로 한 줄은 행 i가 바뀌고 열은 2로 고정이에요 → seat[i][2]. 행은 3개(0~2)뿐!',win:'seat[i][2]: 행 i가 0~2로 바뀌고 열은 2로 고정 → 2열 전체.'},
+ {type:'write',name:'대각선',det:'arr2',dims:[4,4],sign:'💡 왼쪽 위에서 오른쪽 아래로 <b>대각선</b>에 불을 켜세요.',
+  target:[[0,0],[1,1],[2,2],[3,3]],cfg:{ix:0},F:{ix:['[i][0]','[0][i]','[i][3 - i]','[i][i]']},
+  code:(c,W)=>[`<span class="kw">for</span> (i = 0; i &lt; 4; i++)`,`    seat${W('ix')} = 1;`],
+  cells:c=>{const o=[];for(let i=0;i<4;i++)o.push([[i,0],[0,i],[i,3-i],[i,i]][c.ix]);return o},
+  hint:'대각선은 행 번호와 열 번호가 같아요: (0,0) (1,1) (2,2) (3,3)',win:'seat[i][i] — 행과 열 번호가 같은 칸이 대각선이에요.'},
+ {type:'write',name:'이중 for 직사각형',det:'arr2',dims:[3,5],sign:'💡 <b>1~2행, 1~3열</b> 직사각형에 불을 켜세요. 바깥 i는 행, 안쪽 j는 열!',
+  target:[[1,1],[1,2],[1,3],[2,1],[2,2],[2,3]],cfg:{A:0,B:1,C:0,D:1},F:{A:[0,5],B:[0,5],C:[0,6],D:[0,6]},
+  code:(c,W)=>[`<span class="kw">for</span> (i = ${W('A')}; i &lt; ${W('B')}; i++)`,`    <span class="kw">for</span> (j = ${W('C')}; j &lt; ${W('D')}; j++)`,`        seat[i][j] = 1;`],
+  cells:c=>{const o=[];for(let i=c.A;i<c.B;i++)for(let j=c.C;j<c.D;j++)o.push([i,j]);return o},
+  hint:'행: 1, 2 → i = 1; i < 3   열: 1, 2, 3 → j = 1; j < 4',win:'바깥 for가 행 1~2를, 안쪽 for가 열 1~3을 돌며 6칸을 켰어요.'},
+ {type:'read',name:'보스: 3차원 창고',det:'arr3',sign:'👑 box[<b>층</b>][<b>행</b>][<b>열</b>] — 2층짜리 창고예요. 상자를 넣을 칸을 누르세요.',
+  code:['int box[2][3][4] = {0};   // 2층 3행 4열','box[1][2][3] = 1;','box[0][1][0] = 1;','box[1][0][2] = 1;','box[2][0][0] = 1;','// box의 칸은 모두 몇 개?'],arrs:{box:{dims:[2,3,4]}},lit:true,
+  steps:[{ln:1,k:'put',arr:'box',at:[1,2,3],val:1,ex:'1층의 2행 3열. 맨 앞 번호가 층이에요.'},
+         {ln:2,k:'put',arr:'box',at:[0,1,0],val:1,ex:'0층의 1행 0열.'},
+         {ln:3,k:'put',arr:'box',at:[1,0,2],val:1,ex:'1층의 0행 2열.'},
+         {ln:4,k:'put',arr:'box',at:'oob',val:1,ex:'층은 0, 1뿐이라 box[2]는 범위 밖이에요!'},
+         {ln:5,k:'ask',q:'int box[2][3][4]의 칸은 모두 몇 개?',ch:['24','9','10','6'],ans:'24',ex:'2층 × 3행 × 4열 = 24칸.'}],
+  win:'3차원 배열은 층 → 행 → 열 순서. 칸 수는 세 크기를 곱해요.'}
+];
+
+/* ================= 공통 ================= */
+const MODES={
+ keep:{name:'사물함 관리인',data:KEEP,intro:'코드가 한 줄씩 실행돼요. 값이 들어갈(또는 읽을) 사물함을 직접 누르세요. 없는 칸이면 "🚫 범위 밖!"을 눌러요. 맞히면 설명을 읽고 "다음 줄 ▶", 틀리면 하트를 잃고 설명 카드가 나와요. 6스테이지를 깨거나 하트 5개를 다 쓰면 끝!'},
+ patrol:{name:'순찰 로봇',data:PAT,intro:'이번엔 코드를 직접 조립해요! for의 ▲▼ 숫자와 기호, 파란 카드(누르면 바뀜)를 골라 ▶ 순찰 시작. 로봇이 i번 사물함을 차례로 돌며 미션을 해결해요. 범위 밖으로 가면 옆 사물함이 망가져요. 성공하면 다른 사물함 줄로 최종 점검까지! 7스테이지를 깨거나 하트 5개를 다 쓰면 끝!'},
+ seat:{name:'좌석표와 창고',data:SEAT,intro:'2차원 배열은 극장 좌석표 seat[행][열], 3차원은 층이 있는 창고 box[층][행][열]이에요. 좌석을 직접 찾아 누르고, for를 조립해서 원하는 좌석에 불을 켜 보세요. 7스테이지를 깨거나 하트 5개를 다 쓰면 끝!'}
+};
+const stage=$('stage'),ov=$('ov'),note=$('note'),det=$('det');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S={mode:'keep',run:false,busy:false,i:0,score:0,right:0,tok:0,log:[]};
+const H={hearts:5,stars:[],fails:0,fast:false};
+let onNext=null,onMore=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,RM?ms/3:ms));
+const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+function codeNodes(src){const out=[];src.split('\n').forEach((ln,i)=>{if(i)out.push('\n');const k=ln.indexOf('//');if(k<0)out.push(ln);else out.push(ln.slice(0,k),mk('span',ln.slice(k),'cm'))});return out}
+function pop(txt){const p=mk('div',txt,'scorepop');p.style.left='50%';p.style.top='40%';p.style.transform='translate(-50%,0)';stage.append(p);setTimeout(()=>p.remove(),820)}
+function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
+function hearts(){const t='❤'.repeat(Math.max(0,H.hearts))+'🤍'.repeat(5-Math.max(0,H.hearts));['rHearts','pHearts','gHearts'].forEach(id=>$(id).textContent=t)}
+function hud(){$('score').textContent=S.score;const n=MODES[S.mode].data.length;$('prog').textContent=Math.min(S.i+1,n)+'/'+n+'스테이지';hearts()}
+function addLog(code,ok,txt){
+  S.log.unshift([code,ok,txt]);S.log.length=Math.min(S.log.length,7);
+  $('log').replaceChildren(...S.log.map(([c,g,t])=>{const li=mk('li'),r=mk('span',g?'맞음':'틀림','r');r.style.background=g?'var(--yes)':'var(--no)';li.append(r,mk('code',c),' '+t);return li}));
+}
+function showNote(o){
+  note.style.setProperty('--c',o.c);$('nHead').textContent=o.head;$('nBody').replaceChildren(...o.body);
+  $('nHint').textContent=o.hint||'';$('next').textContent=o.btn;onNext=o.next;
+  $('nMore').hidden=!o.more;if(o.more){$('nMore').textContent=o.more[0];onMore=o.more[1]}
+  note.hidden=false;note.scrollTop=0;$('next').focus({preventScroll:true});
+}
+function html(s){const d=mk('div');d.innerHTML=s;return d}
+function showDetail(d){
+  det.style.setProperty('--c',d.c);det.replaceChildren();
+  const h=mk('div',null,'dh'),h2=mk('h2',d.t),x=mk('button','닫기','btn x');h2.id='dT';x.addEventListener('click',()=>{det.hidden=true});h.append(h2);
+  const vk=Object.keys(VIDEOS).find(k=>DET[k]===d);
+  if(vk){const vb=mk('button','🎬 영상 강의 '+vLen(VIDEOS[vk]),'btn vbtn');vb.addEventListener('click',()=>vOpen(vk));h.append(vb)}
+  h.append(x);
+  const tb=mk('table');for(const [a,b] of d.rows){const tr=mk('tr');tr.append(mk('th',a),mk('td',b));tb.append(tr)}
+  const list=a=>{const u=mk('ul');for(const s of a)u.append(mk('li',s));return u};
+  const pre=mk('pre');pre.append(...codeNodes(d.code));
+  det.append(h,mk('p',d.lead),tb,mk('h3','이렇게 써요'),list(d.rules),mk('h3','주의할 점'),list(d.warn),mk('h3','예제'),pre);
+  det.hidden=false;det.scrollTop=0;x.focus({preventScroll:true});
+}
+/* ================= 영상 강의 ================= */
+const vc=src=>src.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\[\[(\w+):(.*?)\|(.*?)\]\]/g,'<span data-p="$1" data-l="$3">$2</span>');
+/* 장면 = {ch:장 이름, s:처음 화면, lines:[[자막, 바뀔 화면, 읽을 문장(생략하면 자막)]]}
+   화면: title, code, hi[], vars, vhi[], arrs[{cap,sm,rows:[{name,vals,hi,ok,bad,ghost,noidx}]}], chips, note, calc, calcNo, out[] */
+const COL={int:'var(--int)',double:'var(--dbl)',char:'var(--chr)'};
+const AR=(name,vals,o={})=>({rows:[{name,vals,...o}]});
+const Q5=['?','?','?','?','?'],A5=['3','5','2','8','1'];
+const GR=(m,hi=[],o={})=>({cap:o.cap,sm:o.sm,rows:m.map((r,i)=>({name:o.sm?String(i):i+'행',vals:r,hi:hi.filter(h=>h[0]===i).map(h=>h[1]),noidx:o.sm||i<m.length-1}))});
+const Z35=()=>[0,1,2].map(()=>Array(5).fill('0'));
+const VCODE={
+ dc0:vc('int s0, s1, s2, s3, s4;'),
+ dc1:vc('[[int:int|자료형]] [[chr:a|배열 이름]][[hot:[5]|칸 수]];'),
+ dc2:vc('int a[5];\n[[s1:a[0] = 3;|0번 칸에 3]]\n[[s2:a[4] = 6;|4번 칸에 6]]\n[[s3:printf("%d", a[0] + a[4]);|칸 읽기]]'),
+ ix1:vc('for (i = [[int:0|0부터]]; [[hot:i < 5|5 미만]]; i++)\n    printf("%d ", a[i]);'),
+ ix2:vc('for (i = [[int:4|마지막 칸부터]]; [[hot:i >= 0|0까지]]; i--)\n    printf("%d ", a[i]);'),
+ ix3:vc('for (i = [[bad:1|a[0] 빠뜨림]]; [[hot:i <= 5|a[5]까지!]]; i++)\n    printf("%d ", a[i]);'),
+ ob1:vc('int a[5];\nint score = 100;\n[[bad:a[5] = 9;|범위 밖!]]\nprintf("%d", score);'),
+ in1:vc('int a[5] = [[ok:{3, 5, 2, 8, 1}|앞 칸부터 차례로]];'),
+ in2:vc('int a[5] = [[ok:{4, 7}|두 개만]];\nprintf("%d %d", a[1], a[3]);'),
+ in3:vc('int a[5] = [[ok:{0}|전부 0]];'),
+ in4:vc('int b[[[hot: |크기 생략]]] = {1, 2, 3};'),
+ in5:vc('int c[5];\n[[bad:c = {1, 2};|선언 뒤에는 ✕]]'),
+ ex1:vc('int a[5] = {3, 0, 4, 1, 2};\nint i = 1;\nprintf("%d", a[[[hot:i + 1|먼저 계산]]]);'),
+ ex2:vc('int a[5] = {3, 0, 4, 1, 2};\nprintf("%d", a[[[hot:a[0]|안쪽부터]]]);'),
+ lp1:vc('int a[5] = {3, 5, 2, 8, 1}, i, sum = 0;\nfor (i = 0; i < 5; i++)\n    [[hot:sum += a[i];|i번 칸 더하기]]\nprintf("%d", sum);'),
+ lp2:vc('for (i = 0; [[bad:i <= 5|5까지!]]; i++)\n    sum += a[i];'),
+ ac1:vc('int cnt = 0;\nfor (i = 0; i < 5; i++)\n    if ([[hot:a[i] >= 5|5 이상?]]) [[ok:cnt++;|세기]]'),
+ ac2:vc('int max = [[int:a[0]|첫 칸으로 시작]];\nfor (i = 1; i < 5; i++)\n    if ([[hot:a[i] > max|더 크면]]) [[ok:max = a[i];|바꾸기]]'),
+ ac3:vc('int max = [[bad:0|0으로 시작?]];\nfor (i = 0; i < 5; i++)\n    if (a[i] > max) max = a[i];'),
+ cp1:vc('int a[5] = {3, 5, 2, 8, 1}, b[5];\n[[bad:b = a;|컴파일 오류]]'),
+ cp2:vc('for (i = 0; i < 5; i++)\n    [[ok:b[i] = a[i];|받는 쪽 = 주는 쪽]]'),
+ cp3:vc('for (i = 0; i < 5; i++)\n    [[bad:a[i] = b[i];|방향 반대!]]'),
+ t1:vc('int s[[[int:3|행]]][[[dbl:5|열]]];'),
+ t2:vc('int s[3][5] = {0};\n[[hot:s[1][3] = 7;|1행 3열]]'),
+ t3:vc('for (j = 0; j < 5; j++)\n    [[hot:s[1][j] = 1;|1행 고정, 열만 바뀜]]'),
+ t4:vc('for (i = 0; i < 3; i++)\n    for (j = 0; j < 5; j++)\n        [[hot:s[i][j] = i + j;|모든 칸]]'),
+ b1:vc('int box[[[chr:2|층]]][[[int:3|행]]][[[dbl:4|열]]];'),
+ b2:vc('[[hot:box[1][2][3] = 1;|1층 2행 3열]]')
+};
+const z34=()=>[0,1,2].map(()=>Array(4).fill('0'));
+const B3=(hi)=>[GR(z34(),hi&&hi[0]===0?[[hi[1],hi[2]]]:[],{cap:'0층',sm:true}),GR(z34().map((r,i)=>r.map((v,j)=>hi&&hi[0]===1&&hi[1]===i&&hi[2]===j?'1':v)),hi&&hi[0]===1?[[hi[1],hi[2]]]:[],{cap:'1층',sm:true})];
+const VIDEOS={
+ decl:{t:'배열 선언',scenes:[
+  {ch:'시작',s:{title:{h:'배열 선언',lines:['같은 자료형 값 여러 개를','번호 붙은 칸에 한꺼번에']}},lines:[
+   ['학생 다섯 명의 점수를 저장하려면 변수가 몇 개 필요할까요?']]},
+  {ch:'변수 다섯 개?',s:{code:'dc0'},lines:[
+   ['변수를 다섯 개 따로 만들어야 해요.'],
+   ['백 명이면 백 개! 너무 힘들죠.']]},
+  {ch:'선언',s:{code:'dc1'},lines:[
+   ['배열을 쓰면 한 줄이면 돼요.'],
+   ['int a[5]; 는 int 칸 다섯 개짜리 배열 a를 만들어요.',{hi:['int','chr'],arrs:[AR('a',Q5)]},'인트 a 대괄호 5. 인트 칸 다섯 개짜리 배열 a를 만들어요.'],
+   ['사물함 한 줄을 만드는 것과 같아요. 칸마다 번호가 붙어 있어요.'],
+   ['대괄호 안의 5는 칸의 개수예요. 한 번 정하면 바꿀 수 없어요.',{hi:['hot']}],
+   ['아직 값을 넣지 않아서 칸마다 쓰레기값이 들어 있어요.',{hi:[],note:'? = 쓰레기값'}]]},
+  {ch:'칸 쓰기',s:{code:'dc2',arrs:[AR('a',Q5)]},lines:[
+   ['칸 하나하나는 보통 변수처럼 써요.'],
+   ['a[0] = 3; 으로 0번 칸에 3을 넣어요.',{hi:['s1'],arrs:[AR('a',['3','?','?','?','?'],{hi:[0]})]},'a 0번 칸 이퀄 3. 0번 칸에 3을 넣어요.'],
+   ['a[4] = 6; 으로 4번 칸에 6.',{hi:['s2'],arrs:[AR('a',['3','?','?','?','6'],{hi:[4]})]},'a 4번 칸 이퀄 6. 4번 칸에 6.'],
+   ['읽을 때도 칸 이름으로 읽어요. 3 + 6 = 9.',{hi:['s3'],arrs:[AR('a',['3','?','?','?','6'],{hi:[0,4]})],out:['9']},'읽을 때도 칸 이름으로 읽어요. 3 더하기 6은 9.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['int a[5];  → int 칸 5개','칸 이름: a[0] ~ a[4]','크기는 바꿀 수 없음']}},lines:[
+   ['정리할게요. 배열은 같은 자료형의 칸 여러 개를 한꺼번에 만들어요.'],
+   ['칸 하나하나는 변수처럼 쓰면 돼요.']]}
+ ]},
+ idx0:{t:'인덱스는 0부터',scenes:[
+  {ch:'시작',s:{title:{h:'인덱스는 0부터',lines:['첫 칸 a[0]','마지막 칸 a[n-1]']}},lines:[
+   ['배열에서 가장 많이 헷갈리는 부분, 칸 번호예요.']]},
+  {ch:'칸 번호',s:{arrs:[AR('a',A5)]},lines:[
+   ['칸 번호를 인덱스라고 해요.'],
+   ['첫 칸은 a[1]이 아니라 a[0]이에요!',{arrs:[AR('a',A5,{hi:[0]})]},'첫 칸은 a 1번이 아니라 a 0번 칸이에요!'],
+   ['그래서 다섯 칸의 마지막은 a[5]가 아니라 a[4].',{arrs:[AR('a',A5,{hi:[4]})]},'그래서 다섯 칸의 마지막은 a 5번이 아니라 a 4번 칸.'],
+   ['칸이 n개면 번호는 0부터 n-1까지예요.',{note:'n칸 → 0 ~ n-1'},'칸이 n개면 번호는 0부터 n 빼기 1까지예요.']]},
+  {ch:'for로 돌기',s:{code:'ix1',arrs:[AR('a',A5)],out:[]},lines:[
+   ['모든 칸을 돌 때는 i를 0부터, 5보다 작을 동안.',{hi:['int','hot']}],
+   ['i는 0, 1, 2, 3, 4. 정확히 다섯 칸을 지나요.',{arrs:[AR('a',A5,{hi:[0,1,2,3,4]})],out:['3 5 2 8 1']}]]},
+  {ch:'거꾸로',s:{code:'ix2',arrs:[AR('a',A5)],out:[]},lines:[
+   ['거꾸로 돌 때는 4에서 시작해서 0까지.',{hi:['int','hot']}],
+   ['1 8 2 5 3, 거꾸로 출력돼요.',{arrs:[AR('a',A5,{hi:[0,1,2,3,4]})],out:['1 8 2 5 3']}]]},
+  {ch:'흔한 실수',s:{code:'ix3',arrs:[AR('a',A5)]},lines:[
+   ['1부터 5까지 세는 습관대로 쓰면 어떻게 될까요?'],
+   ['a[0]은 빠뜨리고,',{hi:['bad'],arrs:[AR('a',A5,{bad:[0]})]},'a 0번 칸은 빠뜨리고,'],
+   ['없는 칸 a[5]에 접근해요!',{hi:['bad','hot'],arrs:[AR('a',A5,{bad:[0],ghost:[['[5]?','','bad']]})]},'없는 칸, a 5번 칸에 접근해요!']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['첫 칸 a[0] · 마지막 a[n-1]','for (i = 0; i < n; i++)','거꾸로: i = n-1 부터 i >= 0']}},lines:[
+   ['정리할게요. 인덱스는 0부터 n-1까지.'],
+   ['for는 i = 0부터 i < n으로 쓰는 습관을 들이세요.',null,'포문은 i 이퀄 0부터, i가 n보다 작을 동안으로 쓰는 습관을 들이세요.']]}
+ ]},
+ oob:{t:'범위 밖 접근',scenes:[
+  {ch:'시작',s:{title:{h:'범위 밖 접근',lines:['없는 칸을 건드려도','C는 막아 주지 않아요']}},lines:[
+   ['배열에서 가장 위험한 실수, 범위 밖 접근이에요.']]},
+  {ch:'무슨 일이?',s:{code:'ob1',arrs:[AR('a',Q5,{ghost:[['score','100','']]})],out:[]},lines:[
+   ['int a[5]가 쓸 수 있는 칸은 a[0]부터 a[4]까지예요.',null,'인트 a 5칸 배열이 쓸 수 있는 칸은 a 0번부터 a 4번 칸까지예요.'],
+   ['메모리에서 배열 바로 옆에 다른 변수 score가 있다고 해 볼게요.',{note:'옆자리에 score = 100'},'메모리에서 배열 바로 옆에 다른 변수 스코어가 있다고 해 볼게요.'],
+   ['그런데 a[5]에 9를 넣으면?',{hi:['bad']},'그런데 a 5번 칸에 9를 넣으면?'],
+   ['C는 막지 않아요! 다섯 번째 칸 다음 자리, score 자리에 9를 써 버려요.',{hi:['bad'],arrs:[AR('a',Q5,{ghost:[['score','9','bad']]})],note:null},'C는 막지 않아요! 마지막 칸 다음 자리, 스코어 자리에 9를 써 버려요.'],
+   ['score를 바꾼 적이 없는데 100이 아니에요. 오류 메시지도 없어요.',{out:['9   (100이 아님!)']},'스코어를 바꾼 적이 없는데 100이 아니에요. 오류 메시지도 없어요.'],
+   ['실제 메모리 배치는 컴파일러마다 달라서, 결과를 예측할 수도 없어요.']]},
+  {ch:'예방',s:{chips:[['a[-1]','✕','bad'],['a[5]','✕','bad'],['a[0] ~ a[4]','OK','ok']]},lines:[
+   ['a[-1]처럼 음수 인덱스도 마찬가지로 위험해요.',null,'a 마이너스 1번 칸처럼 음수 인덱스도 마찬가지로 위험해요.'],
+   ['인덱스는 항상 0 이상, 크기 미만인지 확인하세요.'],
+   ['반복 조건은 꼭 i < 크기로 써요.',null,'반복 조건은 꼭 i가 크기보다 작을 동안으로 써요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['범위 밖 접근 → 오류 없이 다른 변수가 망가짐','0 ≤ 인덱스 < 크기']}},lines:[
+   ['정리할게요. 범위 밖 접근은 찾기 아주 어려운 버그가 돼요. 인덱스를 항상 확인하세요!']]}
+ ]},
+ init:{t:'배열 초기화 { }',scenes:[
+  {ch:'시작',s:{title:{h:'배열 초기화 { }',lines:['선언하면서 값을 한꺼번에']}},lines:[
+   ['선언하면서 중괄호 안에 값을 써서 한꺼번에 채울 수 있어요.']]},
+  {ch:'전부 쓰기',s:{code:'in1'},lines:[
+   ['값을 차례로 쓰면 앞 칸부터 채워져요.',{hi:['ok'],arrs:[AR('a',A5,{ok:[0,1,2,3,4]})]}]]},
+  {ch:'일부만',s:{code:'in2',out:[]},lines:[
+   ['값을 두 개만 쓰면 어떻게 될까요?',{hi:['ok']}],
+   ['앞 두 칸은 4, 7. 남은 칸은 0으로 채워져요.',{arrs:[AR('a',['4','7','0','0','0'],{ok:[0,1],hi:[2,3,4]})]}],
+   ['그래서 a[1]은 7, a[3]은 0이에요.',{arrs:[AR('a',['4','7','0','0','0'],{hi:[1,3]})],out:['7 0']},'그래서 a 1번 칸은 7, a 3번 칸은 0이에요.']]},
+  {ch:'모두 0',s:{code:'in3'},lines:[
+   ['모든 칸을 0으로 시작하려면 {0} 하나면 돼요.',{hi:['ok'],arrs:[AR('a',['0','0','0','0','0'],{ok:[0,1,2,3,4]})]},'모든 칸을 0으로 시작하려면 중괄호 0 하나면 돼요.']]},
+  {ch:'크기 생략',s:{code:'in4'},lines:[
+   ['크기를 비워 두면 값의 개수로 크기가 정해져요. 3칸!',{hi:['hot'],arrs:[AR('b',['1','2','3'])]}]]},
+  {ch:'주의할 점',s:{code:'in5',arrs:[AR('c',Q5)]},lines:[
+   ['초기화하지 않은 배열에는 쓰레기값이 들어 있어요.'],
+   ['중괄호 초기화는 선언할 때만 쓸 수 있어요. 나중에 c = {1, 2}처럼은 못 써요.',{hi:['bad']},'중괄호 초기화는 선언할 때만 쓸 수 있어요. 나중에 c 이퀄 중괄호처럼은 못 써요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['{4, 7} → 4 7 0 0 0','{0} → 모두 0','b[] = {1, 2, 3} → 3칸','선언할 때만 { } 사용']}},lines:[
+   ['정리할게요. 일부만 쓰면 나머지는 0. 중괄호는 선언할 때만!']]}
+ ]},
+ expr:{t:'인덱스에 식 쓰기',scenes:[
+  {ch:'시작',s:{title:{h:'인덱스에 식 쓰기',lines:['[ ] 안을 먼저 계산해서 칸 번호로']}},lines:[
+   ['대괄호 안에는 정수가 되는 식을 무엇이든 쓸 수 있어요.']]},
+  {ch:'a[i + 1]',s:{code:'ex1',arrs:[AR('a',['3','0','4','1','2'])],out:[]},lines:[
+   ['먼저 대괄호 안을 계산해요. i가 1이니까 i + 1은 2.',{hi:['hot'],calc:'i + 1 = 2  →  a[2]'},'먼저 대괄호 안을 계산해요. i가 1이니까 i 더하기 1은 2.'],
+   ['그래서 a[2], 4가 출력돼요.',{arrs:[AR('a',['3','0','4','1','2'],{hi:[2]})],out:['4']},'그래서 a 2번 칸, 4가 출력돼요.']]},
+  {ch:'a[a[0]]',s:{code:'ex2',arrs:[AR('a',['3','0','4','1','2'])],out:[]},lines:[
+   ['대괄호가 겹치면 안쪽부터 계산해요.',{hi:['hot']}],
+   ['안쪽 a[0]은 3이에요.',{arrs:[AR('a',['3','0','4','1','2'],{hi:[0]})],calc:'a[0] = 3'},'안쪽, a 0번 칸은 3이에요.'],
+   ['그러니 바깥은 a[3]. 1이 출력돼요.',{arrs:[AR('a',['3','0','4','1','2'],{hi:[3]})],calc:'a[a[0]]  →  a[3] = 1',out:['1']},'그러니 바깥은 a 3번 칸. 1이 출력돼요.'],
+   ['식의 결과가 범위 밖이면 역시 위험해요. 계산한 번호가 0에서 4 사이인지 확인하세요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['[ ] 안을 먼저 계산','겹치면 안쪽부터','결과도 범위 안인지 확인']}},lines:[
+   ['정리할게요. 대괄호 안을 먼저 계산해서 칸 번호를 정해요.']]}
+ ]},
+ loop:{t:'배열과 for',scenes:[
+  {ch:'시작',s:{title:{h:'배열과 for',lines:['i를 0부터 크기-1까지','a[i]로 모든 칸을 차례로']}},lines:[
+   ['배열과 for는 짝꿍이에요.',null,'배열과 포문은 짝꿍이에요.'],['i를 칸 번호로 쓰면 모든 칸을 차례로 다룰 수 있어요.']]},
+  {ch:'합계 따라가기',s:{code:'lp1',arrs:[AR('a',A5)],out:[]},lines:[
+   ['sum은 0에서 시작해요.',{calc:'sum = 0'},'썸은 0에서 시작해요.'],
+   ['i = 0: a[0]인 3을 더해 sum은 3.',{hi:['hot'],arrs:[AR('a',A5,{hi:[0]})],calc:'i = 0 → sum = 0 + 3 = 3'},'i가 0일 때, a 0번 칸인 3을 더해 썸은 3.'],
+   ['i = 1: 5를 더해 8.',{arrs:[AR('a',A5,{ok:[0],hi:[1]})],calc:'i = 1 → sum = 3 + 5 = 8'},'i가 1일 때, 5를 더해 8.'],
+   ['i = 2: 2를 더해 10.',{arrs:[AR('a',A5,{ok:[0,1],hi:[2]})],calc:'i = 2 → sum = 8 + 2 = 10'},'i가 2일 때, 2를 더해 10.'],
+   ['i = 3: 8을 더해 18.',{arrs:[AR('a',A5,{ok:[0,1,2],hi:[3]})],calc:'i = 3 → sum = 10 + 8 = 18'},'i가 3일 때, 8을 더해 18.'],
+   ['i = 4: 1을 더해 19. i가 5가 되면 끝!',{arrs:[AR('a',A5,{ok:[0,1,2,3],hi:[4]})],calc:'i = 4 → sum = 18 + 1 = 19',out:['19']},'i가 4일 때, 1을 더해 19. i가 5가 되면 끝!']]},
+  {ch:'주의할 점',s:{code:'lp2',arrs:[AR('a',A5)]},lines:[
+   ['i <= 5로 쓰면 어떻게 될까요?',{hi:['bad']},'i가 5보다 작거나 같다로 쓰면 어떻게 될까요?'],
+   ['없는 칸 a[5]까지 더해 버려요. 범위 밖!',{arrs:[AR('a',A5,{ghost:[['[5]?','','bad']]})]},'없는 칸, a 5번 칸까지 더해 버려요. 범위 밖!']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['for (i = 0; i < 크기; i++)','    a[i] 로 i번 칸 다루기']}},lines:[
+   ['정리할게요. 시작은 i = 0, 조건은 i < 크기!',null,'정리할게요. 시작은 i 이퀄 0, 조건은 i가 크기보다 작을 동안!']]}
+ ]},
+ acc:{t:'합계 · 개수 · 최댓값',scenes:[
+  {ch:'시작',s:{title:{h:'합계 · 개수 · 최댓값',lines:['반복 전에 한 번 준비','반복 안에서 한 칸씩 반영']}},lines:[
+   ['배열에서 가장 많이 하는 계산 세 가지예요. 합계는 앞 영상에서 봤으니, 개수와 최댓값을 볼게요.']]},
+  {ch:'개수',s:{code:'ac1',arrs:[AR('a',A5)]},lines:[
+   ['5 이상인 칸이 몇 개인지 세 볼게요.',{hi:['hot']}],
+   ['cnt는 반복 전에 0으로 준비해요.',{calc:'cnt = 0'},'카운트는 반복 전에 0으로 준비해요.'],
+   ['조건에 맞으면 cnt를 1 늘려요. 5와 8, 두 개!',{hi:['hot','ok'],arrs:[AR('a',A5,{ok:[1,3]})],calc:'cnt = 2'},'조건에 맞으면 카운트를 1 늘려요. 5와 8, 두 개!']]},
+  {ch:'최댓값',s:{code:'ac2',arrs:[AR('a',A5)]},lines:[
+   ['max는 첫 칸 a[0]으로 시작해요. 3.',{hi:['int'],arrs:[AR('a',A5,{hi:[0]})],calc:'max = 3'},'맥스는 첫 칸, a 0번 칸으로 시작해요. 3.'],
+   ['5 > 3, 더 크니까 max는 5.',{hi:['hot','ok'],arrs:[AR('a',A5,{hi:[1]})],calc:'5 > 3  → max = 5'},'5는 3보다 크니까 맥스는 5.'],
+   ['2는 5보다 작으니 그대로.',{hi:['hot'],arrs:[AR('a',A5,{hi:[2]})],calc:'2 > 5  ✕  → max = 5',calcNo:true}],
+   ['8 > 5, 이제 max는 8. 마지막 1은 그대로.',{hi:['hot','ok'],arrs:[AR('a',A5,{hi:[3],ok:[3]})],calc:'8 > 5  → max = 8',calcNo:false},'8은 5보다 크니까 이제 맥스는 8. 마지막 1은 그대로.'],
+   ['최댓값은 8!',{arrs:[AR('a',A5,{ok:[3]})],calc:'max = 8'},'최댓값은 8!']]},
+  {ch:'주의할 점',s:{code:'ac3',arrs:[AR('a',['-3','-5','-2','-8','-1'])]},lines:[
+   ['max를 0으로 시작하면 어떻게 될까요?',{hi:['bad']},'맥스를 0으로 시작하면 어떻게 될까요?'],
+   ['모든 값이 음수면 어떤 칸도 0보다 크지 않아서, 0이 최댓값이 돼 버려요.',{calc:'max = 0  (정답은 -1)',calcNo:true}],
+   ['그래서 최댓값은 0이 아니라 a[0]으로 시작해요.',null,'그래서 최댓값은 0이 아니라 a 0번 칸으로 시작해요.'],
+   ['그리고 sum = 0이나 cnt = 0을 반복 안에 두면 매번 지워지니 조심!',null,'그리고 썸이나 카운트를 0으로 만드는 줄을 반복 안에 두면 매번 지워지니 조심!']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['합계: sum = 0 → sum += a[i]','개수: cnt = 0 → if (조건) cnt++','최댓값: max = a[0] → 더 크면 바꾸기']}},lines:[
+   ['정리할게요. 준비는 반복 앞에서 한 번, 반영은 반복 안에서 한 칸씩!']]}
+ ]},
+ copy:{t:'배열 복사',scenes:[
+  {ch:'시작',s:{title:{h:'배열 복사',lines:['= 로 통째로는 안 돼요','for로 한 칸씩']}},lines:[
+   ['배열 a를 배열 b에 복사하고 싶어요.']]},
+  {ch:'통째로?',s:{code:'cp1',arrs:[AR('a',A5),AR('b',Q5)]},lines:[
+   ['b = a; 라고 쓰면 될까요?',{hi:['bad']},'b 이퀄 a라고 쓰면 될까요?'],
+   ['컴파일 오류예요! 배열 이름은 칸이 아니라서 = 왼쪽에 올 수 없어요.',{hi:['bad'],calc:'error: assignment to expression with array type',calcNo:true},'컴파일 오류예요! 배열 이름은 칸이 아니라서 이퀄 왼쪽에 올 수 없어요.']]},
+  {ch:'한 칸씩',s:{code:'cp2',arrs:[AR('a',A5),AR('b',Q5)]},lines:[
+   ['for로 한 칸씩 복사해요.',{hi:['ok']},'포문으로 한 칸씩 복사해요.'],
+   ['i = 0: b[0]에 a[0]의 3.',{arrs:[AR('a',A5,{hi:[0]}),AR('b',['3','?','?','?','?'],{hi:[0]})]},'i가 0일 때, b 0번 칸에 a 0번 칸의 3.'],
+   ['i = 1: b[1]에 5. 이렇게 계속…',{arrs:[AR('a',A5,{hi:[1]}),AR('b',['3','5','?','?','?'],{hi:[1]})]},'i가 1일 때, b 1번 칸에 5. 이렇게 계속.'],
+   ['다섯 칸 모두 복사 완료!',{arrs:[AR('a',A5),AR('b',A5,{ok:[0,1,2,3,4]})]}]]},
+  {ch:'방향 주의',s:{code:'cp3',arrs:[AR('a',A5),AR('b',Q5)]},lines:[
+   ['방향을 반대로 쓰면 어떻게 될까요?',{hi:['bad']}],
+   ['b의 쓰레기값이 a를 덮어써요. 원래 값이 망가져요!',{arrs:[AR('a',Q5,{bad:[0,1,2,3,4]}),AR('b',Q5)]}],
+   ['대입은 받는 쪽이 왼쪽, 주는 쪽이 오른쪽!']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['b = a;  ✕ 컴파일 오류','for 안에서 b[i] = a[i];','받는 쪽 = 주는 쪽']}},lines:[
+   ['정리할게요. 배열 복사는 for로 한 칸씩, 받는 쪽이 왼쪽!',null,'정리할게요. 배열 복사는 포문으로 한 칸씩, 받는 쪽이 왼쪽!']]}
+ ]},
+ arr2:{t:'2차원 배열',scenes:[
+  {ch:'시작',s:{title:{h:'2차원 배열',lines:['행과 열이 있는 표','s[행][열]']}},lines:[
+   ['2차원 배열은 행과 열이 있는 표예요. 극장 좌석표처럼요.']]},
+  {ch:'모양',s:{code:'t1',arrs:[GR(Z35())]},lines:[
+   ['int s[3][5]는 3행 5열, 칸 15개예요.',{hi:['int','dbl']},'인트 s 3 5는, 3행 5열, 칸 15개예요.'],
+   ['앞 번호가 행, 가로줄이에요.',{hi:['int']}],
+   ['뒤 번호가 열, 줄 안의 몇 번째 칸인지예요.',{hi:['dbl']}]]},
+  {ch:'칸 찾기',s:{code:'t2',arrs:[GR(Z35())]},lines:[
+   ['s[1][3]은 1행 3열이에요.',{hi:['hot']},'s 1 3은, 1행 3열이에요.'],
+   ['행도 열도 0부터 세니까, 두 번째 줄의 네 번째 칸!',{arrs:[GR(Z35().map((r,i)=>i===1?r.map((v,j)=>j===3?'7':v):r),[[1,3]])]}],
+   ['행과 열을 바꿔 쓰면 엉뚱한 칸이 바뀌니 조심하세요.']]},
+  {ch:'한 줄 채우기',s:{code:'t3',arrs:[GR(Z35())]},lines:[
+   ['행을 1로 고정하고 j만 바꾸면,',{hi:['hot']}],
+   ['1행 전체가 1로 바뀌어요.',{arrs:[GR(Z35().map((r,i)=>i===1?r.map(()=>'1'):r),[[1,0],[1,1],[1,2],[1,3],[1,4]])]}]]},
+  {ch:'이중 for',s:{code:'t4',arrs:[GR(Z35())]},lines:[
+   ['모든 칸을 다루려면 이중 for를 써요.',{hi:['hot']},'모든 칸을 다루려면 이중 포문을 써요.'],
+   ['바깥 i는 행, 안쪽 j는 열. 각 칸에 i + j가 들어가요.',{arrs:[GR([0,1,2].map(i=>[0,1,2,3,4].map(j=>String(i+j))))]},'바깥 i는 행, 안쪽 j는 열. 각 칸에 i 더하기 j가 들어가요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['int s[3][5];  → 3행 5열','s[행][열], 둘 다 0부터','이중 for: 바깥 행, 안쪽 열']}},lines:[
+   ['정리할게요. 앞 번호는 행, 뒤 번호는 열. 둘 다 0부터!']]}
+ ]},
+ arr3:{t:'3차원 배열',scenes:[
+  {ch:'시작',s:{title:{h:'3차원 배열',lines:['2차원 표가 여러 층으로','box[층][행][열]']}},lines:[
+   ['3차원 배열은 2차원 표가 여러 층으로 쌓인 모양이에요. 아파트처럼요.']]},
+  {ch:'모양',s:{code:'b1',arrs:B3()},lines:[
+   ['box[2][3][4]는 2층, 층마다 3행 4열이에요.',{hi:['chr','int','dbl']},'박스 2 3 4는, 2층, 층마다 3행 4열이에요.'],
+   ['칸은 모두 2 × 3 × 4 = 24개.',{calc:'2 × 3 × 4 = 24칸'},'칸은 모두 2 곱하기 3 곱하기 4, 24개.']]},
+  {ch:'칸 찾기',s:{code:'b2',arrs:B3()},lines:[
+   ['box[1][2][3]은 1층의 2행 3열이에요.',{hi:['hot'],arrs:B3([1,2,3])},'박스 1 2 3은, 1층의 2행 3열이에요.'],
+   ['맨 앞 번호부터 큰 묶음이에요. 층, 행, 열 순서!'],
+   ['번호마다 범위가 달라요. 층은 0~1, 행은 0~2, 열은 0~3.',{note:'층 0~1 · 행 0~2 · 열 0~3'},'번호마다 범위가 달라요. 층은 0부터 1, 행은 0부터 2, 열은 0부터 3.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['box[층][행][열]','모든 칸: 삼중 for (층 → 행 → 열)']}},lines:[
+   ['정리할게요. 모든 칸을 돌려면 삼중 for, 층, 행, 열 순서로 돌아요.',null,'정리할게요. 모든 칸을 돌려면 삼중 포문, 층, 행, 열 순서로 돌아요.']]}
+ ]}
+};
+const vSpeak=t=>[[/(\w+)\[(\w+)\]\[(\w+)\]\[(\w+)\]/g,'$1 $2 $3 $4'],[/(\w+)\[(\w+)\]\[(\w+)\]/g,'$1 $2 $3'],[/(\w+)\[(\w+)\]/g,'$1 $2번 칸'],[/(\w+)\[(\w+)\]/g,'$1 $2번 칸'],[/printf/g,'프린트에프'],[/scanf/g,'스캔에프'],[/%lf/g,'퍼센트 엘 에프'],[/%\.2f/g,'퍼센트 점 2 에프'],[/%d/g,'퍼센트 디'],[/%f/g,'퍼센트 에프'],[/%c/g,'퍼센트 씨'],
+ [/\bdouble\b/g,'더블'],[/\bchar\b/g,'캐릭터'],[/\bint\b/g,'인트'],[/\+\+/g,' 플러스 플러스'],[/--/g,' 마이너스 마이너스'],[/\+=/g,' 플러스 이퀄 '],[/-=/g,' 마이너스 이퀄 '],[/\*=/g,' 곱하기 이퀄 '],[/%=/g,' 나머지 이퀄 '],[/==/g,' 이퀄 이퀄 '],[/!=/g,' 같지 않다 '],[/>=/g,' 크거나 같다 '],[/<=/g,' 작거나 같다 '],[/&&/g,' 그리고 '],[/\|\|/g,' 또는 '],[/>/g,' 크다 '],[/</g,' 작다 '],[/ = /g,' 이퀄 '],[/ \+ /g,' 더하기 '],
+ [/else if/g,'엘스 이프'],[/\bif\b/g,'이프'],[/\belse\b/g,'엘스'],[/\bswitch\b/g,'스위치'],[/\bcase\b/g,'케이스'],[/\bbreak\b/g,'브레이크'],[/\bdefault\b/g,'디폴트'],[/fall-through/g,'폴스루'],[/(^|[\s(])-(\d)/g,'$1마이너스 $2'],[/%/g,' 퍼센트 '],[/×/g,' 곱하기 '],[/→/g,', '],[/·/g,', '],[/['"“”;{}()]/g,' ']]
+ .reduce((s,[a,b])=>s.replace(a,b),t);
+const V={key:null,flat:[],pos:0,playing:false,tok:0,rate:1,mute:false,timer:null,voice:null};
+const vid=$('vid');
+const vEst=l=>Math.max(1.5,(l[2]||l[0]).length*.115+.5);
+const vFmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function vLen(v){let t=0;for(const sc of v.scenes)for(const l of sc.lines)t+=vEst(l);return '('+(t>=60?Math.floor(t/60)+'분 ':'')+(Math.round(t%60)?Math.round(t%60)+'초':'')+')'}
+function vPickVoice(){
+  if(!('speechSynthesis' in window))return null;
+  const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));
+  return vs.find(v=>/Natural|Online/i.test(v.name))||vs.find(v=>/Google/i.test(v.name))||vs[0]||null;
+}
+if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',()=>{V.voice=vPickVoice();vNoteUpd()});
+function vNoteUpd(){$('vNote').textContent=V.mute?'🔇 소리 끔: 자막으로 진행해요':V.voice?'':'이 브라우저에 한국어 음성이 없어서 자막으로 진행해요'}
+function vOpen(k){
+  const v=VIDEOS[k];V.key=k;V.flat=[];
+  v.scenes.forEach((sc,si)=>sc.lines.forEach((l,li)=>V.flat.push({si,li,l})));
+  $('vT').textContent='🎬 '+v.t;V.voice=vPickVoice();vNoteUpd();
+  vid.style.setProperty('--c',DET[k].c);
+  const tot=V.flat.reduce((a,f)=>a+vEst(f.l),0);
+  $('vProg').querySelectorAll('u').forEach(u=>u.remove());
+  let acc=0;const chs=[];
+  V.flat.forEach((f,n)=>{if(f.li===0&&v.scenes[f.si].ch){chs.push([v.scenes[f.si].ch,n]);if(n){const u=mk('u');u.style.left=(acc/tot*100)+'%';$('vProg').append(u)}}acc+=vEst(f.l)});
+  $('vChap').replaceChildren(...chs.map(([c,n])=>{const b=mk('button',c);b.dataset.n=n;b.addEventListener('click',()=>vGo(n,true));return b}));
+  vid.hidden=false;vGo(0,true);
+}
+function vClose(){vStop();vid.hidden=true}
+function vStop(){V.tok++;V.playing=false;clearTimeout(V.timer);if('speechSynthesis' in window)speechSynthesis.cancel();$('vProf').classList.remove('talk');$('vPP').textContent='▶'}
+function vState(n){
+  const f=V.flat[n],sc=VIDEOS[V.key].scenes[f.si];
+  const st={title:null,code:null,hi:[],vars:null,bytes:null,chips:null,note:null,calc:null,calcNo:false,out:null,...sc.s};
+  for(let k=0;k<=f.li;k++)if(sc.lines[k][1])Object.assign(st,sc.lines[k][1]);
+  return st;
+}
+let vPrevV=null;
+function vDraw(n){
+  const st=vState(n),f=V.flat[n],sc=VIDEOS[V.key].scenes;
+  let ch='';for(let k=f.si;k>=0;k--)if(sc[k].ch){ch=sc[k].ch;break}
+  $('lvCh').textContent=ch;
+  $('vChap').querySelectorAll('button').forEach((b,j,all)=>{const nx=all[j+1];b.classList.toggle('on',n>=+b.dataset.n&&(!nx||n<+nx.dataset.n))});
+  $('vTitle').hidden=!st.title;$('vBoard').hidden=!!st.title;
+  if(st.title)$('vTitle').replaceChildren(mk('h2',st.title.h),...st.title.lines.map(t=>mk('p',t)));
+  const c=$('lvCode');c.hidden=!st.code;
+  if(c.dataset.k!==st.code){c.innerHTML=VCODE[st.code]||'';c.dataset.k=st.code;c.style.fontSize='';
+  }
+  c.querySelectorAll('[data-p]').forEach(s=>s.classList.toggle('on',st.hi.includes(s.dataset.p)));
+  const bs=st.bytes||[],mx=Math.max(1,...bs.map(b=>b.cells?b.cells.length:b.n));
+  $('vBytes').hidden=!bs.length;
+  $('vBytes').replaceChildren(...bs.map(b=>{const cells=b.cells||Array(b.n).fill(''),row=mk('div',null,b.cells?'vbrow bits':'vbrow'),box=mk('div',null,'cells');
+    box.style.setProperty('--c',COL[b.c]);box.style.width='calc((100% - 6.2em - 90px) * '+(cells.length/mx)+')';
+    box.append(...cells.map(t=>mk('span',t)));row.append(mk('b',b.lab),box,mk('em',b.tail||''));return row}));
+  const ab=st.arrs||[];$('vArr').hidden=!ab.length;
+  $('vArr').replaceChildren(...ab.map(bk=>{const blk=mk('div',null,'vablk'+(bk.sm?' sm':''));if(bk.cap)blk.append(mk('div',bk.cap,'vcap'));
+    for(const r of bk.rows){const row=mk('div',null,'varow'),cells=mk('div',null,'vcells');row.append(mk('b',r.name||''));
+      r.vals.forEach((v,i)=>{const c=mk('div',null,'vcell');for(const k of ['hi','bad','ok'])if((r[k]||[]).includes(i))c.classList.add(k);const t=mk('i',v);if(v==='?')t.classList.add('trash');c.append(t);if(!r.noidx)c.append(mk('small',(r.ix||'')+i));cells.append(c)});
+      for(const [lab,v,cls] of r.ghost||[]){const c=mk('div',null,'vcell ghost'+(cls?' '+cls:''));c.append(mk('i',v),mk('small',lab));cells.append(c)}
+      row.append(cells);blk.append(row)}
+    return blk}));
+  const cp=st.chips||[];$('vChips').hidden=!cp.length;
+  $('vChips').replaceChildren(...cp.map(([big,sm,col])=>{const s=mk('span',big);s.style.setProperty('--c',col==='bad'?'#e5383b':col==='ok'?'#0fb38a':COL[{dbl:'double',chr:'char'}[col]||col||'int']);s.append(mk('small',sm));return s}));
+  const vars=st.vars||{},prevV=vPrevV||{};
+  $('vVars').replaceChildren(...Object.entries(vars).map(([k,v])=>{const [ty,val]=Array.isArray(v)?v:['int',v],b=mk('div',null,'vbx'),vb=mk('b',val);
+    b.style.setProperty('--c',COL[ty]);if(val==='???')vb.classList.add('trash');if((st.vhi||[]).includes(k))b.classList.add('on');
+    b.append(mk('small',ty),vb,mk('span',k));if(String(prevV[k])!==String(v)){b.classList.add('bump');setTimeout(()=>b.classList.remove('bump'),260)}return b}));vPrevV=vars;
+  $('vINote').hidden=!st.note;$('vINote').textContent=st.note||'';
+  $('vCalc').hidden=!st.calc;$('vCalc').textContent=st.calc||'';$('vCalc').classList.toggle('no',st.calcNo);
+  $('vOut').hidden=!st.out;$('vOut').textContent=(st.out||[]).join('\n');
+  if(st.code&&!$('vBoard').hidden){let fs=parseFloat(getComputedStyle(c).fontSize);const lim=$('vSub').getBoundingClientRect().top-8,col=c.parentElement;
+    while((c.scrollWidth>c.clientWidth+1||col.getBoundingClientRect().bottom>lim)&&fs>11){fs-=1;c.style.fontSize=fs+'px'}}
+  $('vSub').textContent=f.l[0];
+  const tot=V.flat.reduce((a,x)=>a+vEst(x.l),0),done=V.flat.slice(0,n).reduce((a,x)=>a+vEst(x.l),0);
+  $('vFill').style.width=(done/tot*100)+'%';$('vTm').textContent=vFmt(done/V.rate)+' / '+vFmt(tot/V.rate);
+}
+function vGo(n,play){vStop();V.pos=Math.max(0,Math.min(V.flat.length-1,n));$('vBig').hidden=true;vDraw(V.pos);if(play)vPlay()}
+function vPlay(){
+  if(V.pos>=V.flat.length){vGo(0,true);return}
+  V.playing=true;$('vPP').textContent='⏸';$('vBig').hidden=true;vSay();
+}
+function vSay(){
+  const tok=++V.tok,f=V.flat[V.pos];vDraw(V.pos);$('vProf').classList.add('talk');
+  let fired=false;const done=()=>{if(fired||tok!==V.tok)return;fired=true;clearTimeout(V.timer);$('vProf').classList.remove('talk');
+    V.timer=setTimeout(()=>{if(tok!==V.tok)return;V.pos++;if(V.pos<V.flat.length)vSay();else vEnd()},450/V.rate)};
+  const est=vEst(f.l)*1000/V.rate;
+  if(!V.mute&&V.voice){
+    const u=new SpeechSynthesisUtterance(vSpeak(f.l[2]||f.l[0]));u.lang='ko-KR';u.voice=V.voice;u.rate=V.rate;
+    u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);
+    V.timer=setTimeout(done,est*2.2+3000);
+  }else V.timer=setTimeout(done,est);
+}
+function vEnd(){vStop();V.pos=V.flat.length;$('vFill').style.width='100%';const b=$('vBig');b.replaceChildren(mk('span','↺'),'다시 보기');b.hidden=false}
+function vToggle(){if(V.playing)vStop();else vPlay()}
+$('vX').addEventListener('click',vClose);
+$('vPP').addEventListener('click',vToggle);
+$('vScr').addEventListener('click',vToggle);
+$('vPrev').addEventListener('click',()=>{const f=V.flat[Math.min(V.pos,V.flat.length-1)];let n=V.flat.findIndex(x=>x.si===f.si);if(n===V.pos&&f.li===0)n=V.flat.findIndex(x=>x.si===Math.max(0,f.si-1));vGo(n,true)});
+$('vNextS').addEventListener('click',()=>{const f=V.flat[Math.min(V.pos,V.flat.length-1)];const n=V.flat.findIndex(x=>x.si===f.si+1);if(n>=0)vGo(n,true);else vEnd()});
+$('vMute').addEventListener('click',()=>{V.mute=!V.mute;$('vMute').textContent=V.mute?'🔇 소리 끔':'🔊 소리';vNoteUpd();if(V.playing)vGo(V.pos,true)});
+$('vRate').addEventListener('click',()=>{V.rate=V.rate===1?1.25:V.rate===1.25?.85:1;$('vRate').textContent='속도 '+V.rate+'×';vDraw(Math.min(V.pos,V.flat.length-1));if(V.playing)vGo(V.pos,true)});
+$('vProg').addEventListener('click',e=>{const r=$('vProg').getBoundingClientRect(),t=(e.clientX-r.left)/r.width*V.flat.reduce((a,x)=>a+vEst(x.l),0);let acc=0,n=0;for(;n<V.flat.length-1;n++){acc+=vEst(V.flat[n].l);if(acc>t)break}vGo(n,true)});
+const more=k=>[DET[k].t+' 자세히',()=>showDetail(DET[k])];
+/* 스테이지 하나를 마쳤을 때 (세 모드 공통) */
+function stageClear(winText,det_){
+  const D=MODES[S.mode].data,last=S.i===D.length-1,st=Math.max(1,3-H.fails);H.stars[S.i]=st;S.right++;S.score+=st*10;pop('+'+st*10);
+  let bonus='';if(H.fails===0&&H.hearts<5){H.hearts++;bonus='<p>❤ 실수 없이 통과! 하트 +1</p>'}
+  hud();addLog(D[S.i].name,H.fails===0,'→ 클리어 '+'⭐'.repeat(st));
+  showNote({c:'var(--yes)',head:'스테이지 클리어! '+'⭐'.repeat(st),body:[html(`<p>${winText}</p>`+bonus)],hint:'다 읽었으면 다음 스테이지로!',btn:last?'결과 보기 ▶':'다음 스테이지 ▶',more:more(det_),
+    next:()=>{note.hidden=true;if(last)finish(true);else{S.i++;render()}}});
+}
+/* 하트를 잃음. 남은 하트가 없으면 true */
+function loseHeart(){H.fails++;H.hearts--;hud();shake();return H.hearts<=0}
+function finish(clear){
+  S.run=false;S.tok++;const D=MODES[S.mode].data,tot=H.stars.reduce((a,b)=>a+(b||0),0),max=D.length*3,pct=tot/max;
+  const big=!tot?'':pct>=.9?'★★★':pct>=.6?'★★☆':'★☆☆';
+  const msg=clear?(pct>=.9?'완벽해요! 배열 사물함 관리 마스터예요.':pct>=.6?'잘했어요! 인덱스와 범위를 거의 정확히 다뤄요.':'클리어! 별이 적은 스테이지를 한 번 더 해 보세요.'):`하트를 모두 써서 ${S.i+1}번 스테이지에서 멈췄어요. 개념 카드를 읽고 다시 도전해 보세요!`;
+  showNote({c:clear?'var(--int)':'var(--no)',head:(clear?'🏆 '+MODES[S.mode].name+' 완료! ':'💔 게임 오버 ')+big,
+    body:[`모은 별 ${tot} / ${max} · 점수 ${S.score}점. ${msg}`,mk('br'),mk('small',D.map((s,i)=>`${i+1}. ${s.name} ${H.stars[i]?'⭐'.repeat(H.stars[i]):'—'}`).join('   ')),mk('br'),'오른쪽 개념 카드를 누르면 자세한 설명이 나와요.'],
+    btn:'처음부터 다시 ▶',next:()=>{note.hidden=true;start()}});
+}
+
+/* ================= 배열 그리기 ================= */
+/* arrs: {name:{dims,v,hide}} 상태 객체 → DOM. 칸에는 data-arr, data-at */
+const cellTxt=(v,hidden,lit)=>hidden?'?':v==null?'?':lit?(v?'💡':''):String(v);
+function getV(A,at){let x=A.v;for(const k of at){if(x==null)return null;x=x[k]}return x}
+function setV(A,at,val){if(!A.v)A.v=mkEmpty(A.dims);let x=A.v;for(let k=0;k<at.length-1;k++)x=x[at[k]];x[at[at.length-1]]=val}
+function mkEmpty(d){return d.length===1?Array(d[0]).fill(null):Array.from({length:d[0]},()=>mkEmpty(d.slice(1)))}
+function lockerEl(name,A,at,o){
+  const v=getV(A,at),hidden=A.hide===true||(A.shown&&!A.shown.has(at.join(',')))&&A.hide;
+  const el=mk('div',null,'lk');el.dataset.arr=name;el.dataset.at=at.join(',');
+  el.append(document.createTextNode(cellTxt(v,hidden,o.lit)));
+  if(o.lit&&v)el.classList.add('lit');else if(v!=null&&!hidden&&!o.lit)el.classList.add('set');
+  if(at.length===1)el.append(mk('span','['+at[0]+']','ix'));
+  return el;
+}
+function drawArrs(box,arrs,o={}){
+  box.replaceChildren();
+  for(const [name,A] of Object.entries(arrs)){
+    const d=A.dims;
+    if(d.length===1){
+      const row=mk('div',null,'arow');row.append(mk('div',name,'aname'));
+      for(let k=0;k<d[0];k++)row.append(lockerEl(name,A,[k],o));
+      if(o.near&&o.near.after===name){const n=mk('div',String(o.near.v),'lk near');if(o.near.broken)n.classList.add('broken');n.dataset.near='1';n.append(mk('span',o.near.name,'ix'));row.append(n)}
+      box.append(row);
+    }else{
+      const grids=d.length===2?[null]:Array.from({length:d[0]},(_,k)=>k);
+      const wrap=mk('div',null,'layers');
+      for(const L of grids){
+        const R=d.length===2?d[0]:d[1],C=d.length===2?d[1]:d[2];
+        const lay=mk('div',null,'layer');lay.append(mk('h4',L==null?name+'[행][열]':`${name}[${L}]  (${L}층)`));
+        const g=mk('div',null,'grid2');g.style.gridTemplateColumns=`2.6em repeat(${C},auto)`;
+        g.append(mk('span','','cl'));for(let c=0;c<C;c++)g.append(mk('span','['+c+']','cl'));
+        for(let r=0;r<R;r++){g.append(mk('span','['+r+']','rl'));for(let c=0;c<C;c++)g.append(lockerEl(name,A,L==null?[r,c]:[L,r,c],o))}
+        lay.append(g);wrap.append(lay);
+      }
+      box.append(wrap);
+    }
+  }
+}
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ================= 읽기 엔진 ================= */
+const R={st:null,si:0,arrs:null,near:null,vars:null,out:'',wait:null};
+function renderRead(st){
+  R.st=st;R.si=0;R.arrs=clone(st.arrs);for(const A of Object.values(R.arrs)){if(!A.v)A.v=mkEmpty(A.dims);if(A.hide)A.shown=new Set()}
+  R.near=st.near?clone(st.near):null;R.vars=clone(st.vars||{});R.out='';
+  $('rSign').innerHTML=`<b>${S.i+1}. ${esc(st.name)}</b> · ${st.sign}`;
+  $('rCode').replaceChildren(...st.code.map((t,j)=>{const li=mk('li');li.dataset.l=j;li.append(mk('span',String(j+1),'ln'),...codeNodes(t));return li}));
+  $('rCon').textContent='출력: ';rDraw();readStep();
+}
+function rDraw(){
+  drawArrs($('rArr'),R.arrs,{near:R.near,lit:R.st.lit});
+  for(const A of Object.values(R.arrs))if(A.shown)$('rArr').querySelectorAll('.lk').forEach(el=>{if(A.shown.has(el.dataset.at)&&el.dataset.arr===Object.keys(R.arrs).find(k=>R.arrs[k]===A)){const v=getV(A,el.dataset.at.split(',').map(Number));el.firstChild.textContent=String(v);el.classList.add('set')}});
+  $('rVars').replaceChildren(...Object.entries(R.vars).map(([k,v])=>mk('span',`${k} = ${v}`,'vbox')));
+}
+function rMsg(t,c){const m=$('rMsg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+function readStep(){
+  const s=R.st.steps[R.si];
+  $('rCode').querySelectorAll('li').forEach(li=>{const l=+li.dataset.l;li.classList.toggle('now',l===s.ln);li.classList.toggle('done',l<s.ln)});
+  if(s.vars){Object.assign(R.vars,s.vars);rDraw()}
+  $('rNext').disabled=true;$('rCh').replaceChildren();
+  const line=R.st.code[s.ln].trim();
+  if(s.k==='put')rMsg(`▶ ${line}   —   값이 들어갈 사물함을 누르세요`,'');
+  else if(s.k==='read')rMsg(`▶ ${line}   —   읽을 사물함을 누르세요`,'');
+  else{rMsg(`▶ ${line}   —   ${s.q}`,'');$('rCh').replaceChildren(...s.ch.map(c=>{const b=mk('button',c);b.addEventListener('click',()=>readAnswer({ch:c},b));return b}))}
+  $('rOob').disabled=s.k==='ask';
+  R.wait=s;
+}
+function rApply(s){
+  if(s.k==='put'){
+    if(s.at==='oob'){if(R.near){R.near.v=s.val;R.near.broken=true}}
+    else setV(R.arrs[s.arr],s.at,s.val);
+  }else if(s.k==='read'){const A=R.arrs[s.arr];if(A.shown)A.shown.add(s.at.join(','));R.out+=(R.out?' ':'')+getV(A,s.at);$('rCon').textContent='출력: '+R.out}
+  if(s.reveal){const A=R.arrs[s.reveal];A.hide=false;A.shown=null}
+  if(s.out!=null&&s.k==='ask'){R.out+=(R.out?' ':'')+s.out;$('rCon').textContent='출력: '+R.out}
+  rDraw();
+  if(s.k!=='ask'&&s.at!=='oob'){const el=$('rArr').querySelector(`.lk[data-arr="${s.arr}"][data-at="${s.at.join(',')}"]`);if(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
+}
+function readAnswer(pick,btn){
+  const s=R.wait;if(!s||!S.run||!note.hidden||!det.hidden)return;
+  let ok,picked;
+  if(s.k==='ask'){ok=pick.ch===s.ans;picked=pick.ch;$('rCh').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===s.ans)b.classList.add('good');else if(b===btn)b.classList.add('bad')})}
+  else if(pick.oob){ok=s.at==='oob';picked='범위 밖'}
+  else{ok=s.at!=='oob'&&pick.arr===s.arr&&pick.at===s.at.join(',');picked=pick.arr+'['+pick.at.split(',').join('][')+']'}
+  R.wait=null;
+  const right=s.k==='ask'?s.ans:s.at==='oob'?'🚫 범위 밖':`${s.arr}[${s.at.join('][')}]`;
+  if(ok){
+    S.score+=5;hud();rApply(s);rMsg('✔ '+s.ex,'t');
+    if(s.at==='oob')shake();
+    $('rNext').disabled=false;$('rNext').focus({preventScroll:true});
+  }else{
+    const over=loseHeart();
+    if(s.k!=='ask'&&pick.arr){const el=$('rArr').querySelector(`.lk[data-arr="${pick.arr}"][data-at="${pick.at}"]`);if(el)el.classList.add('wrong')}
+    addLog(R.st.code[s.ln].trim(),false,'→ '+picked);
+    showNote({c:'var(--no)',head:`앗! 정답은 ${right}`,body:[html(`<div class="trace">${esc(R.st.code[s.ln].trim())}</div><p>${esc(s.ex)}</p><p>고른 것: ${esc(picked)} · 남은 하트 ${'❤'.repeat(Math.max(0,H.hearts))||'없음'}</p>`)],
+      hint:'정답대로 실행하고 다음 줄로 넘어가요.',btn:over?'결과 보기 ▶':'계속 ▶',more:more(R.st.det),
+      next:()=>{note.hidden=true;if(over){finish(false);return}rApply(s);rNextStep()}});
+  }
+}
+function rNextStep(){R.si++;if(R.si<R.st.steps.length)readStep();else{$('rCode').querySelectorAll('li').forEach(li=>{li.classList.remove('now');li.classList.add('done')});stageClear(R.st.win,R.st.det)}}
+$('rArr').addEventListener('click',e=>{const el=e.target.closest('.lk');if(!el||el.dataset.near)return;if(R.wait&&R.wait.k!=='ask')readAnswer({arr:el.dataset.arr,at:el.dataset.at})});
+$('rOob').addEventListener('click',()=>{if(R.wait&&R.wait.k!=='ask')readAnswer({oob:true})});
+$('rNext').addEventListener('click',()=>{if($('rNext').disabled||!note.hidden)return;$('rNext').disabled=true;rNextStep()});
+
+/* ================= 쓰기 엔진: 순찰 로봇 ================= */
+const P={st:null,cfg:null};
+const pRange={A:[-1,6],B:[-1,6]};
+function renderPatrol(st){
+  P.st=st;P.cfg={A:st.head.A,op:st.head.op,B:st.head.B,init:0,body:0};
+  $('pSign').innerHTML=`<b>${S.i+1}. ${esc(st.name)}</b> · ${esc(st.goal)}`;
+  pCode();pBoard(st.a);pMsg('코드를 조립하고 ▶ 순찰 시작!','');
+}
+function pBoard(arr,ctx){
+  const st=P.st,arrs={a:{dims:[arr.length],v:arr.slice()}};
+  if(st.hasB)arrs.b={dims:[arr.length],v:ctx?ctx.b.slice():Array(arr.length).fill(null)};
+  if(ctx)arrs.a.v=ctx.a.slice();
+  const near={name:'cnt2',v:'0',after:'a'};near.name='다른 변수';near.v=ctx&&ctx.broken!=null?ctx.broken:7;near.broken=!!(ctx&&ctx.broken!=null);
+  drawArrs($('pArr'),arrs,{near});
+  const rb=mk('div','🤖','robot');rb.id='pRobot';rb.style.left='-30px';$('pArr').append(rb);
+  pVars(ctx);
+  $('pCon').textContent='출력: '+(ctx?ctx.out.join(' '):'');
+}
+function pVars(ctx,flash){
+  const st=P.st,list=[mk('span','i = '+(ctx&&ctx.i!=null?ctx.i:'?'),'vbox')];
+  for(const k of st.vars){const b=mk('span',`${k} = ${ctx&&ctx.v[k]!=null?ctx.v[k]:'?'}`,'vbox');if(flash===k)b.classList.add('flash');list.push(b)}
+  $('pVars').replaceChildren(...list);
+}
+function pMsg(t,c){const m=$('pMsg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+function pW(k){
+  const st=P.st,c=P.cfg;
+  if(k==='A'||k==='B'){if(!st.edit.includes(k))return `<span>${c[k]}</span>`;return `<span class="dial"><button data-k="${k}" data-d="1" aria-label="올리기">▲</button><b>${c[k]}</b><button data-k="${k}" data-d="-1" aria-label="내리기">▼</button></span>`}
+  if(k==='op'){if(!st.edit.includes('op'))return esc(c.op);return `<button class="opb" data-op="1">${esc(c.op)}</button>`}
+  if(k==='init'){const o=st.init[c.init];if(!o)return '';return st.edit.includes('init')?`<button class="card" data-card="init">${esc(o.t)}</button>`:esc(o.t)}
+  if(k==='body'){const o=st.body[c.body];return st.edit.includes('body')?`<button class="card" data-card="body">${esc(o.t)}</button>`:esc(o.t)}
+}
+function pCode(){
+  const st=P.st,c=P.cfg,io=st.init[c.init],L=[];
+  L.push(['d',`${esc(st.decl)}   <span class="cm">// a = {${(st.a).join(', ')}}</span>`]);
+  if(io&&io.pos==='before')L.push(['init',pW('init')]);
+  L.push(['for',`<span class="kw">for</span> (i = ${pW('A')}; i ${pW('op')} ${pW('B')}; i${st.head.dir}) {`]);
+  if(io&&io.pos==='inside')L.push(['init','    '+pW('init')]);
+  L.push(['body','    '+pW('body')]);
+  L.push(['e','}']);
+  if(st.after)L.push(['after',`<span class="fn">${esc(st.after)}</span>`]);
+  $('pCode').innerHTML=L.map(([id,h])=>`<div class="pl" data-l="${id}">${h}</div>`).join('');
+}
+$('pCode').addEventListener('click',e=>{
+  if(S.busy||!note.hidden)return;const b=e.target.closest('button');if(!b)return;const st=P.st,c=P.cfg;
+  if(b.dataset.k){const k=b.dataset.k,[lo,hi]=pRange[k];c[k]=Math.max(lo,Math.min(hi,c[k]+(+b.dataset.d)))}
+  else if(b.dataset.op){c.op=P_OPS[(P_OPS.indexOf(c.op)+1)%P_OPS.length]}
+  else if(b.dataset.card){const k=b.dataset.card,list=st[k];c[k]=(c[k]+1)%list.length}
+  pCode();pBoard(st.a);pMsg('코드를 조립하고 ▶ 순찰 시작!','');
+});
+const OPF={'<':(a,b)=>a<b,'<=':(a,b)=>a<=b,'>':(a,b)=>a>b,'>=':(a,b)=>a>=b};
+/* 시뮬레이션: 이벤트 목록과 결과 */
+function pSim(st,cfg,arr){
+  const n=arr.length,ctx={a:arr.slice(),b:st.hasB?Array(n).fill(null):null,v:{},out:[],i:null,broken:null};
+  for(const k of st.vars)ctx.v[k]=null;
+  class OOB{constructor(k){this.k=k}}
+  ctx.g=(nm,k)=>{if(k<0||k>=n)throw new OOB(k);const v=ctx[nm][k];return v};
+  ctx.s=(nm,k,v)=>{if(k<0||k>=n)throw new OOB(k);ctx[nm][k]=v};
+  const ev=[],snap=(o)=>({...o,i:ctx.i,v:{...ctx.v},out:ctx.out.slice(),a:ctx.a.slice(),b:ctx.b?ctx.b.slice():null});
+  const io=st.init[cfg.init],bo=st.body[cfg.body];
+  if(bo.err)return{ev,res:'compile',msg:bo.err};
+  try{
+    if(io&&io.pos==='before'){io.fn(ctx);ev.push(snap({k:'init'}))}
+    let i=cfg.A,guard=0;
+    while(true){
+      ctx.i=i;const ok=OPF[cfg.op](i,cfg.B);ev.push(snap({k:'cond',ok}));if(!ok)break;
+      if(++guard>12)return{ev,res:'inf'};
+      ev.push(snap({k:'move'}));
+      if(io&&io.pos==='inside'){io.fn(ctx);ev.push(snap({k:'init'}))}
+      bo.fn(ctx,i);ev.push(snap({k:'body'}));
+      i=st.head.dir==='++'?i+1:i-1;ctx.i=i;ev.push(snap({k:'upd'}));
+    }
+  }catch(x){if(x instanceof OOB){ev.push(snap({k:'oob',at:x.k}));return{ev,res:'oob',at:x.k}}throw x}
+  const got=st.result(ctx),want=st.expect(arr);
+  return{ev,res:String(got)===String(want)?'win':'wrong',got,want};
+}
+async function pPlay(st,cfg,arr,tok,quick){
+  const R2=pSim(st,cfg,arr),sp=(H.fast?.5:1)*(quick?.35:1);
+  pBoard(arr);
+  const lines=$('pCode'),hl=id=>lines.querySelectorAll('.pl').forEach(l=>l.classList.toggle('now',l.dataset.l===id));
+  const robotTo=k=>{const rb=$('pRobot'),el=$('pArr').querySelector(k==='near'?'.lk.near':`.lk[data-arr="a"][data-at="${k}"]`);if(!el||!rb)return;rb.style.left=(el.offsetLeft+el.offsetWidth/2)+'px'};
+  for(const e of R2.ev){
+    if(tok!==S.tok)return null;
+    if(e.k==='init'){hl('init');pVars(e,st.vars[0]);pMsg(`${st.init[cfg.init].t}  → ${st.vars[0]} = ${e.v[st.vars[0]]}`,'');await sleep(600*sp)}
+    else if(e.k==='cond'){hl('for');pVars(e);pMsg(`i = ${e.i}: ${e.i} ${cfg.op} ${cfg.B} → ${e.ok?'참, 순찰 계속':'거짓, 순찰 끝'}`,e.ok?'t':'f');await sleep(550*sp)}
+    else if(e.k==='move'){robotTo(e.i);await sleep(380*sp)}
+    else if(e.k==='body'){hl('body');pBoard(arr,e);robotTo(e.i);pVars(e,st.vars[0]);
+      const el=$('pArr').querySelector(`.lk[data-arr="a"][data-at="${e.i}"]`);if(el)el.classList.add('cur');
+      pMsg(`i = ${e.i}: a[${e.i}] = ${e.a[e.i]}  →  ${st.body[cfg.body].t}`,'');await sleep(800*sp)}
+    else if(e.k==='upd'){hl('for');pVars(e);await sleep(300*sp)}
+    else if(e.k==='oob'){hl('body');robotTo('near');await sleep(350*sp);pBoard(arr,{...e,broken:'💥'});robotTo('near');shake();pMsg(`💥 a[${e.at}]는 없는 칸! 옆 변수의 사물함을 망가뜨렸어요`,'f');await sleep(1200*sp)}
+  }
+  if(tok!==S.tok)return null;
+  hl(null);
+  if(R2.res==='win'||R2.res==='wrong'){pMsg(`결과: ${R2.got}   (정답: ${R2.want})`,R2.res==='win'?'t':'f');await sleep(700*sp)}
+  return R2;
+}
+async function pRun(){
+  if(S.busy||!S.run||!note.hidden||!det.hidden)return;
+  const st=P.st,cfg={...P.cfg};S.busy=true;const tok=++S.tok;$('pRun').disabled=true;$('pReset').disabled=true;
+  let R2=await pPlay(st,cfg,st.a,tok,false);if(!R2)return;
+  let final=false;
+  if(R2.res==='win'){
+    pMsg('🔍 최종 점검: 다른 값이 든 사물함 줄로 한 번 더 순찰해요!','');await sleep(1300);if(tok!==S.tok)return;
+    const R3=await pPlay(st,cfg,st.test,tok,true);if(!R3)return;
+    if(R3.res!=='win'){R2=R3;final=true}
+  }
+  S.busy=false;$('pRun').disabled=false;$('pReset').disabled=false;
+  if(R2.res==='win'){stageClear(st.win,st.det);return}
+  const over=loseHeart();let head,why;
+  const code=`for (i = ${cfg.A}; i ${cfg.op} ${cfg.B}; i${st.head.dir})  ${st.init[cfg.init]?st.init[cfg.init].t+' ('+(st.init[cfg.init].pos==='before'?'반복 앞':'반복 안')+')  ':''}${st.body[cfg.body].t}`;
+  if(R2.res==='compile'){head='컴파일 오류! 🚫';why=R2.msg}
+  else if(R2.res==='oob'){head=`💥 a[${R2.at}] — 범위 밖!`;why=`int a[5]의 칸은 0~4번뿐이에요. a[${R2.at}]에 접근해서 옆 변수의 사물함을 망가뜨렸어요.`}
+  else if(R2.res==='inf'){head='로봇이 끝없이 순찰해요 (무한 반복)';why='조건이 계속 참이라 반복이 끝나지 않아요. i가 움직이는 방향과 조건을 맞춰 보세요.'}
+  else{head=final?`최종 점검 실패: ${R2.got} (정답 ${R2.want})`:`결과가 달라요: ${R2.got} (정답 ${R2.want})`;why=final?`처음 사물함 줄에서는 우연히 맞았지만, 다른 값 {${st.test.join(', ')}}에서는 틀려요.`:'로봇이 순찰한 과정을 다시 떠올려 보세요.'}
+  addLog(st.body[cfg.body].t,false,'→ '+head);
+  showNote({c:'var(--no)',head,body:[html(`<div class="trace">${esc(code)}</div><p>${esc(why)}</p><div class="hintx">💡 힌트: ${esc(st.hint)}</div><p>남은 하트 ${'❤'.repeat(Math.max(0,H.hearts))||'없음'}</p>`)],
+    hint:'코드를 고쳐서 다시 순찰해 보세요.',btn:over?'결과 보기 ▶':'코드 고치기 ▶',more:more(st.det),
+    next:()=>{note.hidden=true;if(over)finish(false);else{pBoard(st.a);pMsg('코드를 고치고 ▶ 순찰 시작!','')}}});
+}
+$('pRun').addEventListener('click',pRun);
+$('pReset').addEventListener('click',()=>{if(S.busy||!note.hidden)return;renderPatrol(P.st)});
+$('pSpeed').addEventListener('click',()=>{H.fast=!H.fast;$('pSpeed').textContent='속도: '+(H.fast?'빠름':'보통')});
+
+/* ================= 쓰기 엔진: 좌석 불 켜기 ================= */
+const G={st:null,cfg:null};
+function renderGrid(st){
+  G.st=st;G.cfg={...st.cfg};
+  $('gSign').innerHTML=`<b>${S.i+1}. ${esc(st.name)}</b> · ${st.sign}`;
+  gCode();gBoard();gMsg('숫자와 카드를 바꾸고 ▶ 불 켜기!','');
+}
+function gW(k){
+  const st=G.st,c=G.cfg,f=st.F[k];
+  if(typeof f[0]==='string')return `<button class="card" data-c="${k}">${esc(f[c[k]])}</button>`;
+  return `<span class="dial"><button data-k="${k}" data-d="1" aria-label="올리기">▲</button><b>${c[k]}</b><button data-k="${k}" data-d="-1" aria-label="내리기">▼</button></span>`;
+}
+function gCode(){$('gCode').innerHTML=G.st.code(G.cfg,gW).map(h=>`<div class="pl">${h}</div>`).join('')}
+function gBoard(lit=[]){
+  const st=G.st,[Rn,Cn]=st.dims,v=Array.from({length:Rn},()=>Array(Cn).fill(0));for(const [r,c] of lit)v[r][c]=1;
+  drawArrs($('gArr'),{seat:{dims:[Rn,Cn],v}},{lit:true});
+  for(const [r,c] of st.target){const el=$('gArr').querySelector(`.lk[data-at="${r},${c}"]`);if(el)el.classList.add('target')}
+}
+function gMsg(t,c){const m=$('gMsg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+$('gCode').addEventListener('click',e=>{
+  if(S.busy||!note.hidden)return;const b=e.target.closest('button');if(!b)return;const st=G.st,c=G.cfg;
+  if(b.dataset.k){const k=b.dataset.k,[lo,hi]=st.F[k];c[k]=Math.max(lo,Math.min(hi,c[k]+(+b.dataset.d)))}
+  else if(b.dataset.c){const k=b.dataset.c;c[k]=(c[k]+1)%st.F[k].length}
+  gCode();gBoard();gMsg('숫자와 카드를 바꾸고 ▶ 불 켜기!','');
+});
+async function gRun(){
+  if(S.busy||!S.run||!note.hidden||!det.hidden)return;
+  const st=G.st,cfg={...G.cfg},[Rn,Cn]=st.dims,cells=st.cells(cfg).slice(0,40);S.busy=true;const tok=++S.tok;$('gRun').disabled=true;$('gReset').disabled=true;
+  gBoard();const lit=[];let oob=null;
+  for(const [r,c] of cells){
+    if(r<0||r>=Rn||c<0||c>=Cn){oob=[r,c];break}
+    lit.push([r,c]);gBoard(lit);const el=$('gArr').querySelector(`.lk[data-at="${r},${c}"]`);if(el)el.classList.add('cur','pop');
+    gMsg(`seat[${r}][${c}] = 1;`,'');await sleep(H.fast?200:420);if(tok!==S.tok)return;
+  }
+  S.busy=false;$('gRun').disabled=false;$('gReset').disabled=false;
+  const key=x=>x.join(','),T=new Set(st.target.map(key)),Lset=new Set(lit.map(key));
+  const ok=!oob&&T.size===Lset.size&&[...T].every(k=>Lset.has(k));
+  if(ok){gMsg('✔ 목표 좌석에 정확히 불이 켜졌어요!','t');await sleep(500);stageClear(st.win,st.det);return}
+  const over=loseHeart();
+  const miss=[...T].filter(k=>!Lset.has(k)).map(k=>`[${k.replace(',','][')}]`),extra=[...Lset].filter(k=>!T.has(k)).map(k=>`[${k.replace(',','][')}]`);
+  let why=oob?`seat[${oob[0]}][${oob[1]}]은 범위 밖이에요! 행은 0~${Rn-1}, 열은 0~${Cn-1}뿐이에요.`:'';
+  if(!oob){if(miss.length)why+=`안 켜진 좌석: ${miss.join(' ')}. `;if(extra.length)why+=`잘못 켜진 좌석: ${extra.join(' ')}.`}
+  gMsg(oob?'💥 범위 밖!':'✖ 목표와 달라요','f');
+  addLog(st.name,false,'→ '+(oob?'범위 밖':'목표와 다름'));
+  showNote({c:'var(--no)',head:oob?'💥 범위 밖 좌석!':'목표 좌석과 달라요 💡',body:[html(`<p>${esc(why)}</p><div class="hintx">💡 힌트: ${esc(st.hint)}</div><p>남은 하트 ${'❤'.repeat(Math.max(0,H.hearts))||'없음'}</p>`)],
+    hint:'코드를 고쳐서 다시 켜 보세요.',btn:over?'결과 보기 ▶':'코드 고치기 ▶',more:more(st.det),next:()=>{note.hidden=true;if(over)finish(false)}});
+}
+$('gRun').addEventListener('click',gRun);
+$('gReset').addEventListener('click',()=>{if(S.busy||!note.hidden)return;renderGrid(G.st)});
+
+/* ================= 모드 전환 ================= */
+function render(){
+  S.busy=false;hud();const st=MODES[S.mode].data[S.i];H.fails=0;
+  const sec=S.mode==='patrol'?'secP':(S.mode==='seat'&&st.type==='write')?'secG':'secR';
+  for(const id of ['secR','secP','secG'])$(id).hidden=id!==sec;
+  if(sec==='secR')renderRead(st);else if(sec==='secP')renderPatrol(st);else renderGrid(st);
+}
+function start(){Object.assign(S,{run:true,busy:false,i:0,score:0,right:0});Object.assign(H,{hearts:5,stars:[],fails:0});S.tok++;note.hidden=true;det.hidden=true;ov.hidden=true;$('pRun').disabled=false;$('gRun').disabled=false;render()}
+function setMode(m){
+  S.mode=m;S.run=false;S.busy=false;S.tok++;S.i=0;S.score=0;S.right=0;Object.assign(H,{hearts:5,stars:[],fails:0});note.hidden=true;det.hidden=true;
+  for(const k in MODES)$('t-'+k).setAttribute('aria-pressed',k===m);
+  render();$('ovT').textContent=MODES[m].name;$('ovP').textContent=MODES[m].intro;ov.hidden=false;
+}
+for(const k in MODES)$('t-'+k).addEventListener('click',()=>setMode(k));
+$('go').addEventListener('click',start);
+$('next').addEventListener('click',()=>{if(onNext)onNext()});
+$('nMore').addEventListener('click',()=>{if(onMore)onMore()});
+$('cards').replaceChildren(...CARDS.map(k=>{const b=mk('button',DET[k].t,VIDEOS[k]?'hasv':null);b.addEventListener('click',()=>showDetail(DET[k]));return b}));
+addEventListener('keydown',e=>{
+  if(!vid.hidden){if(e.key==='Escape')vClose();else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();vToggle()}else if(e.key==='ArrowRight')$('vNextS').click();else if(e.key==='ArrowLeft')$('vPrev').click();return}
+  if(e.key==='Escape'&&!det.hidden){det.hidden=true;return}
+  if(!det.hidden)return;
+  if(!note.hidden&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(onNext)onNext();return}
+  if(note.hidden&&!$('secR').hidden&&!$('rNext').disabled&&(e.key==='Enter'||e.key===' ')){e.preventDefault();$('rNext').click()}
+});
+setMode('keep');
+}
+</script>
+<style>@media(max-width:600px){header .brand{flex-wrap:wrap;row-gap:8px}header .brand>a:first-child{margin-right:100px!important}}</style><script>(function(){var a=document.createElement('a');a.href='c.html';a.textContent='◀ 게임 목록';
+a.style.cssText='display:inline-flex;align-items:center;flex:none;margin-right:12px;padding:8px 14px;border-radius:12px;background:#fff;color:#241a3a;border:3px solid #241a3a;box-shadow:0 3px 0 #241a3a;font:800 15px system-ui,sans-serif;text-decoration:none;white-space:nowrap';
+var b=document.querySelector('header .brand');if(b)b.insertBefore(a,b.firstChild);else{a.style.position='fixed';a.style.left='10px';a.style.top='10px';a.style.zIndex='9999';document.body.appendChild(a)}})();</script></body>
+</html>

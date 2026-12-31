@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C 함수 아케이드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--cab:#ffd23f;--scr:#241b35;--scr2:#3b2b5c;--ink:#1d1630;--int:#3a86ff;--dbl:#fb5607;--chr:#ff006e;--paper:#fffaf0;--mut:#5b5070;--yes:#0fb38a;--no:#e5383b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--cab);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(16px,4vw)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:58px;height:auto;background:#fff;border-radius:14px;padding:4px;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.brand small{display:block;font:15px Jua,sans-serif;color:var(--mut);line-height:1.1}
+h1{font:400 clamp(30px,5vw,44px)/1.05 Jua,sans-serif;margin:0;letter-spacing:-.01em}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button,.btn{font:19px Jua,sans-serif;min-height:44px;padding:6px 16px;border-radius:14px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--cab)}
+.tabs button:active,.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible{outline:3px solid var(--chr);outline-offset:3px}
+.btn.sub{font-size:17px;padding:4px 12px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+.btn.go{background:var(--yes);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.hud{margin-left:auto;display:flex;gap:18px;align-items:center;font:22px Jua,sans-serif;white-space:nowrap}
+.hud b{font:700 20px "JetBrains Mono",monospace}
+main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.hud{margin-left:0}}
+.stage{position:relative;height:clamp(640px,82vh,740px);border-radius:24px;border:8px solid var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+ background:radial-gradient(1.6px 1.6px at 12% 18%,#fff9,#0000),radial-gradient(1.2px 1.2px at 32% 42%,#fff7,#0000),radial-gradient(2px 2px at 68% 12%,#fffb,#0000),radial-gradient(1.2px 1.2px at 84% 36%,#fff7,#0000),linear-gradient(var(--scr),var(--scr2))}
+.stage.shake{animation:shake .32s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.sec{position:absolute;inset:0;display:flex;flex-direction:column;gap:9px;padding:12px;overflow:auto}
+.sign{flex:none;background:var(--cab);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:4px 12px;font:18px/1.35 Jua,sans-serif;box-shadow:0 3px 0 #0006}
+.sign b{color:var(--chr);font-weight:400}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;flex:none}
+@media(max-width:600px){.split{grid-template-columns:minmax(0,1fr)}}
+/* 실행 추적 코드 */
+.codep{list-style:none;margin:0;padding:8px 4px;background:#00000055;border:2px solid #ffffff22;border-radius:14px;font:500 clamp(13px,1.7vw,15px)/1.6 "JetBrains Mono",monospace;color:#e9e3ff;overflow:auto}
+.codep li{display:flex;gap:8px;padding:0 8px;border-radius:7px;white-space:pre;cursor:pointer;border:2px solid transparent}
+.codep li:hover{border-color:#ffffff55}
+.codep .ln{color:#8f83b5;width:1.4em;text-align:right;flex:none}
+.codep li.fn{color:#ffd8a8}
+.codep li.done{color:#9fe8c8}
+.codep li.now{background:var(--cab);color:var(--ink)}
+.codep li.now .ln{color:var(--ink)}
+.codep li.wrong{background:#e5383b;color:#fff}
+.codep .cm{color:#9d8fc4}
+.side2{display:flex;flex-direction:column;gap:8px}
+.side2 h4{margin:0;font:16px Jua,sans-serif;color:var(--cab)}
+.frames{display:flex;flex-direction:column;gap:6px;min-height:60px}
+.room{background:#fff;color:var(--ink);border:3px solid #8f83b5;border-radius:12px;padding:3px 10px 6px;opacity:.75;transition:opacity .2s}
+.room.now{border-color:var(--cab);box-shadow:0 0 0 3px #ffd23f66;opacity:1}
+.room h5{margin:0;font:16px Jua,sans-serif}
+.room h5 small{color:var(--mut);font-size:13px}
+.room .vs{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.room .v{font:700 15px "JetBrains Mono",monospace;padding:1px 9px;border-radius:8px;border:2px solid var(--int);background:#eef4ff}
+.room .v.chg{background:#ffe7a3;border-color:var(--dbl)}
+.room .none{font-size:13px;color:var(--mut)}
+.con{background:#000a;color:#b8f2d8;font:700 15px/1.35 "JetBrains Mono",monospace;padding:6px 10px;border-radius:8px;white-space:pre-wrap;min-height:34px}
+.msg{flex:none;min-height:44px;display:flex;align-items:center;padding:5px 12px;border-radius:12px;background:#ffffff14;font:700 15px/1.45 "Noto Sans KR",sans-serif;color:#fff}
+.msg.t{background:#0fb38a33;color:#9fffe0}.msg.f{background:#e5383b33;color:#ffc2c4}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:none}
+.ctl .btn{min-height:40px;font-size:17px}
+.hearts{font:20px Jua,sans-serif;color:#fff;margin-left:auto;white-space:nowrap}
+.chs{display:flex;flex-wrap:wrap;gap:8px}
+.chs button{min-height:44px;border-radius:12px;border:3px solid var(--ink);background:var(--paper);font:700 15px "Noto Sans KR",sans-serif;color:var(--ink);box-shadow:0 4px 0 #000a;cursor:pointer;padding:4px 14px}
+.chs button.good{background:#b8f2d8}.chs button.bad{background:#ffc2cf}
+/* 조립 코드 */
+.pcode{flex:none;background:var(--paper);color:var(--ink);border-radius:14px;border:4px solid var(--ink);padding:8px 12px;font:600 clamp(14px,1.8vw,17px)/1.55 "JetBrains Mono",monospace;overflow-x:auto}
+.pl{display:flex;align-items:center;white-space:pre;min-height:1.6em;border-radius:8px;padding:1px 4px}
+.kw{color:#7b2cbf;font-weight:700}.ty{color:var(--int);font-weight:700}.pcode .cm{color:#8a8199;font-weight:500;font-size:.85em}
+.dial{display:inline-flex;flex-direction:column;align-items:center;margin:0 3px;vertical-align:middle}
+.dial button{border:0;background:var(--ink);color:var(--cab);width:2.4em;height:1.05em;line-height:1;font-size:.68em;cursor:pointer;padding:0}
+.dial button:first-child{border-radius:8px 8px 0 0}.dial button:last-child{border-radius:0 0 8px 8px}
+.dial b{display:block;min-width:2.4em;text-align:center;background:#fff;border-left:3px solid var(--ink);border-right:3px solid var(--ink);color:var(--int)}
+.card{font:700 1em/1.5 "JetBrains Mono",monospace;padding:1px 10px;border-radius:10px;border:3px solid var(--ink);background:#e9f2ff;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink);white-space:pre;text-align:left;margin:2px 0}
+.card::after{content:" ⇅";color:var(--chr);font-size:.8em}
+.mach{flex:none;display:flex;gap:10px;align-items:stretch}
+.mico{flex:none;width:74px;border-radius:14px;background:#0003;display:grid;place-items:center;font-size:40px}
+.mico.on{animation:hum .5s infinite alternate}
+@keyframes hum{to{transform:scale(1.08)}}
+.tests{flex:1;background:#0003;border-radius:14px;padding:8px;display:grid;gap:5px;align-content:start}
+.tests h4{margin:0;font:16px Jua,sans-serif;color:var(--cab)}
+.trow{display:flex;justify-content:space-between;gap:10px;font:700 15px "JetBrains Mono",monospace;color:#fff;padding:4px 10px;border-radius:8px;background:#ffffff12}
+.trow.ok{background:#0fb38a55}.trow.bad{background:#e5383b66}.trow.now{outline:2px solid var(--cab)}
+.trace{font:600 14px/1.5 "JetBrains Mono",monospace;background:#efe8d8;border-radius:10px;padding:6px 10px;margin:6px 0;white-space:pre-wrap}
+.hintx{background:#fff3c4;border-left:5px solid var(--cab);padding:5px 10px;border-radius:8px;margin:6px 0;font-size:15px}
+/* overlays */
+.ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#1d163088;z-index:5;overflow:auto}
+.ovc{background:var(--paper);border:4px solid var(--ink);border-radius:22px;padding:20px 22px;max-width:500px;box-shadow:0 8px 0 var(--ink)}
+.ovc h2{font:400 30px/1.1 Jua,sans-serif;margin:0 0 8px}
+.ovc p{margin:0 0 14px}
+.note{position:absolute;z-index:4;left:10px;right:10px;bottom:10px;max-height:66%;overflow:auto;background:var(--paper);border:4px solid var(--c,var(--ink));border-radius:18px;padding:12px 14px;box-shadow:0 6px 0 #0006}
+.note h3{font:400 23px/1.15 Jua,sans-serif;margin:0 0 4px;color:var(--c,var(--ink))}
+.note p{margin:0 0 6px;font-size:15px}
+.nrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.nrow .hint{font-size:13px;color:var(--mut)}
+.nbtns{display:flex;gap:8px;margin-left:auto}
+pre{margin:0;overflow-x:auto;background:var(--ink);color:#f4f0ff;border-radius:12px;padding:9px 12px;font:500 14px/1.6 "JetBrains Mono",monospace}
+pre .cm{color:#9d8fc4}
+.det{position:absolute;z-index:7;inset:10px;overflow:auto;background:var(--paper);border:4px solid var(--c);border-radius:18px;padding:14px 18px;box-shadow:0 6px 0 #0006}
+.det .dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.det h2{font:400 clamp(24px,3.4vw,32px)/1.1 Jua,sans-serif;margin:0;color:var(--c)}
+.det h3{font:400 20px/1.2 Jua,sans-serif;margin:14px 0 4px}
+.det p{margin:6px 0 8px}
+.det ul{margin:0;padding-left:20px}
+.det .x{font-size:17px;padding:4px 14px;min-height:40px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #1d163022;vertical-align:top}
+th{width:9em;font:700 14px "JetBrains Mono",monospace}
+.scorepop{position:absolute;font:26px Jua,sans-serif;color:#fff;text-shadow:0 3px 0 #0007;pointer-events:none;animation:rise .8s forwards;white-space:nowrap;z-index:6}
+@keyframes rise{to{transform:translate(-50%,-60px);opacity:0}}
+.side{display:grid;gap:16px}
+.scard{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:16px 18px;box-shadow:0 5px 0 var(--ink)}
+.scard h2{font:400 24px/1.15 Jua,sans-serif;margin:0 0 8px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cards button{min-height:46px;text-align:left;padding:8px 12px;border-radius:12px;border:2px solid var(--ink);background:#fff;font:17px Jua,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.cards button:hover{background:#fff3c4}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+#log li{display:flex;gap:8px;align-items:baseline}
+#log .r{font:13px Jua,sans-serif;padding:0 7px;border-radius:7px;color:#fff;white-space:nowrap}
+#log code{font:700 13px "JetBrains Mono",monospace;white-space:pre}
+.help{font-size:14px;color:var(--mut);margin:10px 0 0}
+@media(max-width:600px){.stage{height:clamp(700px,92vh,820px)}.logo{width:48px}}
+@media(prefers-reduced-motion:reduce){.stage.shake,.scorepop,.mico.on{animation:none}}
+/* 영상 강의 */
+.det .vbtn{margin-left:auto;font-size:17px;padding:4px 14px;min-height:40px;background:var(--chr);color:#fff}
+.vid{--yes:#0fb38a;--no:#e5383b;position:absolute;z-index:9;inset:8px;display:flex;flex-direction:column;gap:6px;background:#120d1f;border:4px solid var(--ink);border-radius:18px;padding:8px 10px;color:#fff}
+.vtop{display:flex;align-items:center;gap:10px;flex:none}
+.vtop b{font:400 22px Jua,sans-serif;color:var(--cab)}
+.vtop .x{margin-left:auto;font-size:16px;padding:2px 12px;min-height:36px}
+.vscr{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 80% 10%,#3b2b5c,#1d1630 70%);cursor:pointer}
+.vch{position:absolute;left:12px;top:8px;font:15px Jua,sans-serif;color:#cfc4f2;background:#ffffff14;padding:1px 10px;border-radius:999px}
+.vboard{position:absolute;inset:40px 14px 92px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.vcode{margin:0;background:#00000066;border:2px solid #ffffff22;border-radius:12px;padding:26px 16px 14px;font:600 clamp(15px,2.1vw,21px)/2.5 "JetBrains Mono",monospace;color:#e9e3ff;white-space:pre;overflow:hidden}
+.vcode [data-p]{position:relative;border-radius:6px;padding:1px 3px;transition:background .3s,color .3s,box-shadow .3s}
+.vcode [data-p]::after{content:attr(data-l);position:absolute;left:0;top:-1.45em;font:13px/1 Jua,sans-serif;white-space:nowrap;padding:2px 6px;border-radius:6px;background:#ffffff22;color:#fff;opacity:0;transition:opacity .3s}
+.vcode [data-p].on::after{opacity:1}
+.vcode [data-p].on{box-shadow:0 0 0 3px #ffffff55;color:#fff}
+.vcode [data-p=int].on,.vcode [data-p=int].on::after{background:var(--int)}
+.vcode [data-p=dbl].on,.vcode [data-p=dbl].on::after{background:var(--dbl)}
+.vcode [data-p=chr].on,.vcode [data-p=chr].on::after{background:var(--chr)}
+.vcode [data-p=ok].on,.vcode [data-p=ok].on::after{background:var(--yes)}
+.vcode [data-p=bad].on,.vcode [data-p=bad].on::after{background:var(--no)}
+.vcode [data-p=hot].on{background:var(--cab);color:var(--ink)}.vcode [data-p=hot].on::after{background:#b58f00}
+.vbytes{display:grid;gap:8px;margin-top:12px}
+.vbrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.vbrow.bits .cells{order:3;width:100%!important}
+.vbrow.bits .cells span{font-size:14px;letter-spacing:.06em}
+.vbrow b{flex:none;width:6.2em;font:400 16px Jua,sans-serif;color:#fff}
+.vbrow .cells{display:flex;gap:3px}
+.vbrow .cells span{flex:1;min-width:0;height:40px;border-radius:6px;background:var(--c);display:grid;place-items:center;font:700 12px "JetBrains Mono",monospace;color:#fff;box-shadow:inset 0 -4px 0 #0003;overflow:hidden}
+.vbrow em{flex:none;font:400 15px Jua,sans-serif;font-style:normal;color:#cfc4f2;white-space:nowrap}
+.vchips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.vchips span{background:#fff;color:var(--ink);border:4px solid var(--c);border-radius:14px;padding:4px 14px;font:700 26px/1.2 "JetBrains Mono",monospace;text-align:center;animation:vin .3s}
+.vchips small{display:block;font:15px/1.2 Jua,sans-serif;color:var(--mut)}
+@keyframes vin{from{transform:scale(.6);opacity:0}}
+.vpan{display:flex;flex-direction:column;gap:10px}
+.vvars{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.vi{background:#fff;color:var(--ink);font:700 22px "JetBrains Mono",monospace;border:4px solid var(--int);border-radius:12px;padding:4px 14px;transition:transform .25s;white-space:nowrap}
+.vi.bump{transform:scale(1.15)}
+.vinote{font:16px Jua,sans-serif;color:var(--cab)}
+.vcalc{font:700 17px "JetBrains Mono",monospace;padding:6px 12px;border-radius:10px;background:#0fb38a44;color:#9fffe0}
+.vcalc.no{background:#e5383b55;color:#ffc2c4}
+.vout{background:#000a;color:#b8f2d8;font:700 17px/1.4 "JetBrains Mono",monospace;padding:8px 12px;border-radius:10px;white-space:pre;min-height:44px;overflow:hidden}
+.vout::before{content:"출력";display:block;font:13px Jua,sans-serif;color:#8f83b5}
+.vtitle{position:absolute;inset:40px 20px 92px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.vtitle h2{margin:0;font:400 clamp(34px,6vw,58px)/1.1 Jua,sans-serif;color:var(--cab)}
+.vtitle p{margin:0;font:600 clamp(15px,2.2vw,21px)/1.4 "JetBrains Mono","Noto Sans KR",monospace;color:#fff;background:#ffffff12;padding:4px 14px;border-radius:10px;white-space:pre}
+.vprof{position:absolute;left:12px;bottom:12px;font-size:44px;line-height:1}
+.vprof.talk{animation:talk .35s infinite alternate}
+@keyframes talk{to{transform:translateY(-4px) rotate(-3deg)}}
+.vsub{position:absolute;left:70px;right:12px;bottom:12px;min-height:58px;display:flex;align-items:center;background:#000c;border-radius:12px;padding:6px 14px;font:700 clamp(15px,2vw,19px)/1.45 "Noto Sans KR",sans-serif}
+.vbig{position:absolute;inset:0;display:grid;place-items:center;background:#0008;font:400 30px Jua,sans-serif;color:#fff;text-align:center}
+.vbig span{display:block;font-size:84px;line-height:1}
+.vprog{flex:none;position:relative;height:12px;border-radius:6px;background:#ffffff22;cursor:pointer}
+.vprog i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--chr)}
+.vprog u{position:absolute;top:-3px;width:3px;height:18px;background:#fff;border-radius:2px}
+.vctl{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vctl button{font:17px Jua,sans-serif;min-height:38px;padding:2px 12px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.vctl .vpp{background:var(--cab);color:var(--ink);border-color:var(--cab);min-width:64px}
+.vctl .tm{font:700 14px "JetBrains Mono",monospace;color:#cfc4f2}
+.vctl .vnote{font-size:13px;color:#cfc4f2;margin-left:auto}
+.vchap{flex:none;display:flex;gap:6px;flex-wrap:wrap}
+.vchap button{font:14px Jua,sans-serif;padding:2px 10px;min-height:30px;border-radius:999px;border:2px solid #ffffff44;background:#ffffff10;color:#fff;cursor:pointer}
+.vchap button.on{background:var(--cab);color:var(--ink);border-color:var(--cab)}
+@media(prefers-reduced-motion:reduce){.vprof.talk,.vchips span{animation:none}}
+.vcode [data-p^=s].on{background:var(--cab);color:var(--ink)}.vcode [data-p^=s].on::after{background:#b58f00}
+.vvars{gap:12px}
+.vbx{width:92px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.vbx small{font:700 13px "JetBrains Mono",monospace;color:#fff;background:var(--c);padding:0 8px;border-radius:6px}
+.vbx b{display:grid;place-items:center;width:100%;height:60px;background:#fff;color:var(--ink);border:4px solid var(--c);border-radius:6px 6px 16px 16px;font:700 22px "JetBrains Mono",monospace;transition:transform .25s,box-shadow .25s;white-space:nowrap;overflow:hidden}
+.vbx b.trash{background:#d9d3e8;color:#6d6390}
+.vbx span{font:700 17px "JetBrains Mono",monospace;color:#fff}
+.vbx.on b{box-shadow:0 0 0 4px var(--cab)}
+.vbx.bump b{transform:scale(1.12)}
+.cards button.hasv::before{content:"🎬 "}
+.vcode [data-l=""]::after{display:none}
+.varr{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px}
+.vablk{display:grid;gap:6px}
+.vcap{font:15px Jua,sans-serif;color:var(--cab)}
+.varow{display:flex;align-items:flex-start;gap:8px}
+.varow>b{flex:none;min-width:2.4em;font:700 18px/44px "JetBrains Mono",monospace;color:#fff}
+.vcells{display:flex;gap:4px}
+.vcell{width:50px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.vcell i{display:grid;place-items:center;width:100%;height:44px;background:#fff;color:var(--ink);border:3px solid var(--int);border-radius:6px 6px 12px 12px;font:700 19px "JetBrains Mono",monospace;font-style:normal;white-space:nowrap;overflow:hidden;transition:box-shadow .25s,background .25s}
+.vcell i.trash{background:#d9d3e8;color:#6d6390}
+.vcell small{font:700 13px "JetBrains Mono",monospace;color:#cfc4f2;white-space:nowrap}
+.vcell.hi i{box-shadow:0 0 0 4px var(--cab)}
+.vcell.ok i{background:#bff3e3;border-color:var(--yes)}
+.vcell.bad i{background:#ffc2c4;border-color:var(--no)}
+.vcell.ghost i{border-style:dashed;border-color:#ffffff88;background:#ffffff18;color:#fff}
+.vcell.ghost.bad i{border-color:var(--no);background:#e5383b55}
+.vcell.ghost small{color:#ffb3b5}
+.vablk.sm .vcell{width:32px}.vablk.sm .vcell i{height:30px;font-size:14px;border-width:2px}.vablk.sm .varow>b{font-size:13px;line-height:30px;min-width:2.2em}
+.vrooms{display:flex;flex-direction:column-reverse;gap:6px}
+.vroom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#ffffff12;border:3px solid #8f83b5;border-radius:12px;padding:5px 12px;transition:opacity .25s}
+.vroom.on{border-color:var(--cab);background:#ffffff22;box-shadow:0 0 0 3px #ffd23f44}
+.vroom.gone{opacity:.4;border-style:dashed}
+.vroom h5{margin:0;min-width:4.2em;font:19px Jua,sans-serif;color:#fff}
+.vroom h5::after{content:'의 방';font-size:14px;color:#cfc4f2}
+.vroom .vbx{width:62px}.vroom .vbx b{height:40px;font-size:19px;border-width:3px}.vroom .vbx span{font-size:15px}
+.vret{font:700 16px "JetBrains Mono",monospace;color:#fff;background:var(--yes);padding:3px 10px;border-radius:8px}
+.vgone{font:14px Jua,sans-serif;color:#ffb3b5}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><img class="logo" src="data:image/png;base64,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" alt="학교 로고"><div><small>프로그래밍언어기초 I</small><h1>C 함수 아케이드</h1></div></div>
+  <div class="tabs" role="group" aria-label="게임 모드">
+    <button id="t-trace" aria-pressed="true">실행 추적</button>
+    <button id="t-make" aria-pressed="false">함수 공장</button>
+    <button id="t-call" aria-pressed="false">호출 조립</button>
+  </div>
+  <div class="hud"><span>점수 <b id="score">0</b></span><span id="prog"></span></div>
+</header>
+<main>
+<div class="stage" id="stage">
+  <section class="sec" id="secT">
+    <div class="sign" id="tSign"></div>
+    <div class="split">
+      <ol class="codep" id="tCode"></ol>
+      <div class="side2"><h4>🏠 변수들의 방 (함수마다 따로)</h4><div class="frames" id="tFr"></div><h4>🖥 출력</h4><div class="con" id="tCon"></div></div>
+    </div>
+    <div class="msg" id="tMsg"></div>
+    <div class="chs" id="tCh"></div>
+    <div class="ctl"><button class="btn go" id="tNext" disabled>다음 ▶</button><span class="hearts" id="tHearts"></span></div>
+  </section>
+  <section class="sec" id="secB" hidden>
+    <div class="sign" id="bSign"></div>
+    <div class="pcode" id="bCode"></div>
+    <div class="mach"><div class="mico" id="bIco">🏭</div><div class="tests" id="bTests"></div></div>
+    <div class="msg" id="bMsg"></div>
+    <div class="ctl"><button class="btn go" id="bRun">▶ 실행</button><button class="btn sub" id="bReset">↺ 처음 코드</button><span class="hearts" id="bHearts"></span></div>
+  </section>
+  <div class="note" id="note" hidden aria-live="polite">
+    <h3 id="nHead"></h3><div id="nBody"></div>
+    <div class="nrow"><span class="hint" id="nHint"></span><span class="nbtns"><button class="btn sub" id="nMore"></button><button class="btn" id="next"></button></span></div>
+  </div>
+  <div class="det" id="det" hidden role="dialog" aria-labelledby="dT"></div>
+    <div class="vid" id="vid" hidden role="dialog" aria-label="영상 강의">
+      <div class="vtop"><b id="vT"></b><button class="btn x" id="vX">닫기</button></div>
+      <div class="vscr" id="vScr">
+        <span class="vch" id="lvCh"></span>
+        <div class="vboard" id="vBoard">
+          <div><pre class="vcode" id="lvCode"></pre><div class="vbytes" id="vBytes"></div><div class="vchips" id="vChips"></div><div class="varr" id="vArr"></div></div>
+          <div class="vpan"><div class="vrooms" id="vRooms"></div><div class="vvars" id="vVars"></div><div class="vinote" id="vINote"></div><div class="vcalc" id="vCalc"></div><div class="vout" id="vOut"></div></div>
+        </div>
+        <div class="vtitle" id="vTitle"></div>
+        <div class="vprof" id="vProf">🧑‍🏫</div>
+        <div class="vsub" id="vSub"></div>
+        <div class="vbig" id="vBig" hidden></div>
+      </div>
+      <div class="vprog" id="vProg"><i id="vFill"></i></div>
+      <div class="vctl"><button id="vPrev" aria-label="이전 장면">⏮</button><button class="vpp" id="vPP">⏸</button><button id="vNextS" aria-label="다음 장면">⏭</button>
+        <span class="tm" id="vTm"></span><button id="vMute">🔊 소리</button><button id="vRate">속도 1×</button><span class="vnote" id="vNote"></span></div>
+      <div class="vchap" id="vChap"></div>
+    </div>
+  <div class="ov" id="ov"><div class="ovc"><h2 id="ovT"></h2><p id="ovP"></p><button class="btn" id="go">시작하기</button></div></div>
+</div>
+<aside class="side">
+  <section class="scard">
+    <h2>개념 카드</h2>
+    <div class="cards" id="cards"></div>
+    <p class="help">카드를 누르면 게임 화면에 자세한 설명과 예제, 🎬 영상 강의가 열려요. 틀렸을 때 나오는 설명 카드의 "자세히" 버튼으로도 볼 수 있어요.</p>
+  </section>
+  <section class="scard">
+    <h2>최근 기록</h2>
+    <ul id="log"><li style="color:var(--mut)">아직 기록이 없어요. 게임을 시작해 보세요.</li></ul>
+  </section>
+</aside>
+</main>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ================= 개념 카드 ================= */
+const DET={
+ flow:{t:'함수 정의와 호출',c:'var(--int)',lead:'함수는 이름 붙인 코드 묶음이에요. 정의해 두기만 하면 실행되지 않고, 호출할 때 그 안으로 들어가 실행한 뒤 호출한 곳으로 돌아와요.',
+  rows:[['정의','int add(int x, int y) { return x + y; }'],['호출','add(2, 3)'],['실행 순서','main → 호출 → 함수 안 → 돌아와서 다음 줄']],
+  rules:['프로그램은 항상 main에서 시작해요.','같은 함수를 여러 번 호출할 수 있어요.','함수의 } 또는 return을 만나면 호출한 곳으로 돌아가요.'],warn:['함수를 위쪽에 적어 두었다고 먼저 실행되지 않아요. 호출해야 실행돼요.'],
+  code:'void hello() {\n    printf("안녕!\\n");\n}\nint main() {\n    hello();   // 여기서 hello 안으로\n    hello();   // 한 번 더\n    return 0;\n}'},
+ param:{t:'매개변수와 인자',c:'var(--dbl)',lead:'호출할 때 넘기는 값이 인자, 함수가 받는 변수가 매개변수예요. 인자의 값이 순서대로 매개변수에 복사돼요.',
+  rows:[['인자','add(2, 3) 의 2, 3'],['매개변수','int add(int x, int y) 의 x, y'],['대응','첫 번째 → 첫 번째, 두 번째 → 두 번째']],
+  rules:['인자 개수와 매개변수 개수가 같아야 해요.','순서가 중요해요: power(2, 3) ≠ power(3, 2)'],warn:['함수 안에서 쓰는 값은 매개변수로 받거나 함수 안에서 선언해야 해요.'],
+  code:'int power(int base, int exp) {\n    int r = 1, i;\n    for (i = 0; i < exp; i++) r *= base;\n    return r;\n}\nprintf("%d", power(2, 3));   // 8'},
+ ret:{t:'반환값 return',c:'var(--yes)',lead:'return 값; 은 값을 들고 호출한 곳으로 돌아가요. 호출한 자리가 그 값으로 바뀐다고 생각하세요.',
+  rows:[['int r = add(2, 3);','add(2, 3) 자리가 5로 → r = 5'],['반환형','함수 이름 앞의 int, double 등'],['return 이후','그 함수의 나머지 줄은 실행 안 함']],
+  rules:['반환형과 돌려주는 값의 자료형을 맞춰요.','돌려받은 값은 변수에 저장하거나 바로 사용해요.'],warn:['printf는 화면에 출력할 뿐, 값을 돌려주지 않아요.','return이 없는 경로가 있으면 쓰레기값이 돌아와요.','int 함수가 3.5를 돌려주면 3으로 잘려요.'],
+  code:'double avg(int a, int b) {\n    return (a + b) / 2.0;\n}\ndouble m = avg(3, 4);   // 3.5'},
+ vd:{t:'void 함수',c:'var(--chr)',lead:'돌려줄 값이 없는 함수는 반환형을 void로 써요. 출력처럼 "일만 하는" 함수예요.',
+  rows:[['void line(int n)','값을 돌려주지 않음'],['호출','line(5);  (한 문장으로)'],['매개변수 없음','void hello()']],
+  rules:['void 함수는 문장으로 호출해요: line(5);'],warn:['int r = line(5); 처럼 값을 받을 수 없어요.','void 함수에서 return 값; 을 쓰면 오류예요 (return; 은 가능).'],
+  code:'void line(int n) {\n    int i;\n    for (i = 0; i < n; i++) printf("-");\n    printf("\\n");\n}\nline(5);   // -----'},
+ local:{t:'지역변수와 방',c:'var(--int)',lead:'함수 안에서 만든 변수와 매개변수는 그 함수만의 방에 살아요. 함수가 호출될 때 생기고 끝나면 사라져요.',
+  rows:[['지역변수','함수 안에서 선언한 변수'],['수명','호출될 때 생김 → 끝나면 사라짐'],['같은 이름','다른 함수의 같은 이름 변수와 상관없음']],
+  rules:['다른 함수의 변수는 직접 쓸 수 없어요. 인자와 반환값으로 주고받아요.'],warn:['main의 n과 reset의 n은 이름만 같은 다른 변수예요.'],
+  code:'void reset(int n) {\n    n = 0;      // reset의 방에 있는 n\n}\nint main() {\n    int n = 7;\n    reset(n);\n    printf("%d", n);   // 7\n}'},
+ cbv:{t:'값에 의한 전달',c:'var(--no)',lead:'C는 인자의 값을 복사해서 넘겨요(Call by Value). 함수 안에서 매개변수를 바꿔도 원래 변수는 그대로예요.',
+  rows:[['swap(x, y)','x, y의 값이 a, b로 복사'],['a, b를 바꾸면','복사본만 바뀜'],['원래 값 바꾸기','결과를 return 받아서 대입: x = twice(x);']],
+  rules:['함수의 결과는 return으로 돌려받아요.'],warn:['twice(x); 만 쓰면 x는 그대로예요. 돌려준 값을 받아야 해요.'],
+  code:'int twice(int n) {\n    n = n * 2;\n    return n;\n}\nint x = 5;\ntwice(x);       // x는 여전히 5\nx = twice(x);   // 이제 10'},
+ nest:{t:'함수 안의 함수 호출',c:'var(--dbl)',lead:'함수 안에서 다른 함수를 호출할 수 있어요. 호출할 때마다 방이 하나씩 쌓이고, 끝나면 하나씩 사라져요.',
+  rows:[['sum2 → sq','sum2의 방 위에 sq의 방'],['돌아오는 순서','가장 나중에 생긴 방부터'],['결과를 인자로','max2(max2(a, b), c)']],
+  rules:['안쪽 호출부터 계산해서 그 결과를 바깥 함수의 인자로 써요.'],warn:['인자 개수는 함수 정의와 같아야 해요: max2(a, b, c)는 오류'],
+  code:'int sq(int x) { return x * x; }\nint sum2(int a, int b) {\n    return sq(a) + sq(b);\n}\nprintf("%d", sum2(1, 2));   // 5'},
+ proto:{t:'함수 원형(선언)',c:'var(--mut)',lead:'함수를 main 아래에 정의하려면, main 위에 함수의 모양(원형)을 먼저 알려 줘요.',
+  rows:[['원형','int add(int x, int y);'],['위치','main 위 (세미콜론으로 끝)'],['정의','main 아래에 몸체와 함께']],
+  rules:['원형의 반환형·매개변수는 정의와 같아야 해요.'],warn:['원형 없이 아래에 정의된 함수를 호출하면 경고나 오류가 나요.'],
+  code:'int add(int x, int y);   // 원형\nint main() {\n    printf("%d", add(2, 3));\n}\nint add(int x, int y) {\n    return x + y;\n}'}
+};
+const CARDS=['flow','param','ret','vd','local','cbv','nest','proto'];
+
+/* ================= ① 실행 추적 =================
+   steps: {ln, fr, out, ex}  → 다음에 실행될 줄 누르기
+          {q, ch, ans, fr, out, ex} → 질문 고르기
+   fr: 'main:x=1,y=2|swap:a=1,b=2' (방 목록) */
+const TRACE=[
+ {name:'호출하면 점프',det:'flow',sign:'다음에 실행될 줄을 누르세요. 함수는 <b>호출할 때</b> 실행돼요!',start:3,fr0:'main',
+  code:['void hello() {','    printf("안녕!\\n");','}','int main() {','    printf("시작\\n");','    hello();','    printf("끝\\n");','    return 0;','}'],
+  steps:[{ln:4,out:'시작',ex:'main 안의 첫 줄부터 실행해요. "시작" 출력.'},
+   {ln:5,ex:'hello(); — 함수를 호출하는 줄이에요.'},
+   {ln:1,fr:'main|hello',out:'안녕!',ex:'호출하면 hello 함수 안으로 점프! hello의 방이 새로 생겼어요.'},
+   {ln:6,fr:'main',out:'끝',ex:'함수의 } 에 닿으면 호출했던 곳으로 돌아와 다음 줄을 실행해요. hello의 방은 사라져요.'},
+   {q:'화면에 출력된 순서는?',ch:['시작 → 안녕! → 끝','안녕! → 시작 → 끝','시작 → 끝 → 안녕!'],ans:'시작 → 안녕! → 끝',ex:'함수는 위에 적혀 있다고 먼저 실행되지 않아요. 호출한 순간에 실행돼요.'}],
+  win:'프로그램은 main에서 시작하고, 함수는 호출할 때 그 안으로 들어갔다가 돌아와요.'},
+ {name:'매개변수',det:'param',sign:'호출할 때 넘긴 <b>인자</b>가 <b>매개변수</b>로 들어가요. 방 안의 값을 보세요!',start:3,fr0:'main',
+  code:['void twice(int n) {','    printf("%d\\n", n * 2);','}','int main() {','    twice(3);','    twice(10);','    return 0;','}'],
+  steps:[{ln:4,ex:'twice(3); — 인자 3을 가지고 twice를 호출해요.'},
+   {q:'twice(3)을 호출하면 매개변수 n에 들어가는 값은?',ch:['3','6','0','비어 있다'],ans:'3',fr:'main|twice:n=3',ex:'인자 3이 매개변수 n으로 복사돼요.'},
+   {ln:1,out:'6',ex:'n * 2 = 6을 출력해요.'},
+   {ln:5,fr:'main',ex:'함수가 끝나 돌아와서 다음 줄. 이번엔 인자 10!'},
+   {ln:1,fr:'main|twice:n=10',out:'20',ex:'같은 함수지만 이번엔 n = 10. 매개변수는 호출할 때마다 새로 받아요.'},
+   {ln:6,fr:'main',ex:'돌아와서 return 0; — main이 끝나요.'}],
+  win:'인자의 값이 매개변수로 복사돼요. 같은 함수도 인자에 따라 다르게 일해요.'},
+ {name:'반환값',det:'ret',sign:'<b>return</b>은 값을 들고 호출한 자리로 돌아가요.',start:3,fr0:'main:r=?',
+  code:['int add(int x, int y) {','    return x + y;','}','int main() {','    int r = add(2, 3);','    printf("%d\\n", r);','    return 0;','}'],
+  steps:[{ln:4,ex:'int r = add(2, 3); — 먼저 오른쪽의 add(2, 3)을 호출해요.'},
+   {ln:1,fr:'main:r=?|add:x=2,y=3',ex:'2 → x, 3 → y로 복사. return x + y; 는 5를 돌려줘요.'},
+   {q:'add가 돌려준 5는 어디로 갈까요?',ch:['호출한 자리로 돌아가 r에 저장','add의 x에 저장','바로 화면에 출력','그냥 사라진다'],ans:'호출한 자리로 돌아가 r에 저장',fr:'main:r=5',ex:'return 값이 호출한 자리 add(2, 3)을 대신해요. 그래서 int r = 5; 가 돼요.'},
+   {ln:5,out:'5',ex:'r을 출력해요: 5'},
+   {ln:6,ex:'main 끝.'}],
+  win:'return 값은 호출한 자리로 돌아가요. int r = add(2, 3); → r = 5'},
+ {name:'return은 즉시 끝',det:'ret',sign:'return을 만나면 함수는 <b>그 자리에서</b> 끝나요.',start:5,fr0:'main',
+  code:['int safe(int n) {','    if (n < 0)','        return 0;','    return n * 2;','}','int main() {','    printf("%d\\n", safe(-3));','    printf("%d\\n", safe(4));','    return 0;','}'],
+  steps:[{ln:6,ex:'safe(-3)을 호출해요. 돌려받은 값을 printf가 출력할 거예요.'},
+   {ln:1,fr:'main|safe:n=-3',ex:'n = -3. if (n < 0) 검사 → 참!'},
+   {ln:2,ex:'return 0; — 0을 들고 돌아가요.'},
+   {q:'return 0; 다음에 4번 줄 return n * 2; 도 실행될까요?',ch:['아니요, return하면 바로 돌아가요','네, 끝까지 실행해요'],ans:'아니요, return하면 바로 돌아가요',fr:'main',out:'0',ex:'return을 만나면 함수는 그 자리에서 끝나요. 0 출력.'},
+   {ln:7,ex:'다음 줄: safe(4) 호출.'},
+   {ln:1,fr:'main|safe:n=4',ex:'n = 4. if (n < 0) → 거짓.'},
+   {ln:3,ex:'거짓이라 3번 줄을 건너뛰고 return n * 2; → 8을 돌려줘요.'},
+   {ln:8,fr:'main',out:'8',ex:'8 출력 후 return 0; 으로 main 끝.'}],
+  win:'return은 값을 돌려주는 동시에 함수를 끝내요. 그 아래 줄은 실행되지 않아요.'},
+ {name:'각자의 방',det:'local',sign:'이름이 같아도 <b>함수마다 따로</b> 있는 변수예요. 방을 잘 보세요!',start:3,fr0:'main:n=?',
+  code:['void reset(int n) {','    n = 0;','}','int main() {','    int n = 7;','    reset(n);','    printf("%d\\n", n);','    return 0;','}'],
+  steps:[{ln:4,fr:'main:n=7',ex:'main의 방에 n = 7.'},
+   {ln:5,ex:'reset(n); — n의 값 7을 넘겨요.'},
+   {ln:1,fr:'main:n=7|reset:n=7',ex:'reset의 방에도 n이 생겼어요. 이름은 같지만 다른 변수예요. 값 7이 복사됐어요.'},
+   {q:'n = 0; 을 실행하면 main의 n은?',ch:['7 그대로','0으로 바뀐다'],ans:'7 그대로',fr:'main:n=7|reset:n=0',ex:'reset의 방에 있는 n만 0이 돼요. main의 n은 다른 방에 있어요.'},
+   {ln:6,fr:'main:n=7',out:'7',ex:'reset이 끝나면 그 방(지역변수)은 사라져요. main의 n은 여전히 7.'}],
+  win:'매개변수와 지역변수는 그 함수의 방에만 살아요. 다른 함수의 같은 이름 변수와는 상관없어요.'},
+ {name:'함수 안의 함수',det:'nest',sign:'함수 안에서 또 함수를 호출해요. <b>방이 쌓이는</b> 모습을 보세요.',start:6,fr0:'main',
+  code:['int sq(int x) {','    return x * x;','}','int sum2(int a, int b) {','    return sq(a) + sq(b);','}','int main() {','    printf("%d\\n", sum2(1, 2));','    return 0;','}'],
+  steps:[{ln:7,ex:'sum2(1, 2)를 호출해요.'},
+   {ln:4,fr:'main|sum2:a=1,b=2',ex:'sum2 안으로. return sq(a) + sq(b); — 먼저 sq(a)를 호출해야 해요.'},
+   {ln:1,fr:'main|sum2:a=1,b=2|sq:x=1',ex:'함수 안에서 또 호출! 방이 3개가 됐어요. sq(1)은 1을 돌려줘요.'},
+   {ln:4,fr:'main|sum2:a=1,b=2',ex:'1을 들고 sum2로 돌아와요. 이제 sq(b)를 호출해요.'},
+   {ln:1,fr:'main|sum2:a=1,b=2|sq:x=2',ex:'sq(2)는 4를 돌려줘요.'},
+   {q:'sum2(1, 2)가 돌려주는 값은?',ch:['5','3','9','4'],ans:'5',fr:'main',out:'5',ex:'sq(1) + sq(2) = 1 + 4 = 5. 이 값이 main으로 돌아가 출력돼요.'}],
+  win:'호출할 때마다 방이 쌓이고, 가장 나중에 생긴 방부터 끝나며 값을 돌려줘요.'},
+ {name:'보스: swap',det:'cbv',sign:'👑 swap 함수로 x와 y를 바꾸려고 해요. 정말 바뀔까요?',start:5,fr0:'main',
+  code:['void swap(int a, int b) {','    int t = a;','    a = b;','    b = t;','}','int main() {','    int x = 1, y = 2;','    swap(x, y);','    printf("%d %d\\n", x, y);','    return 0;','}'],
+  steps:[{ln:6,fr:'main:x=1,y=2',ex:'x = 1, y = 2.'},
+   {ln:7,ex:'swap(x, y); — x와 y의 값을 넘겨요.'},
+   {ln:1,fr:'main:x=1,y=2|swap:a=1,b=2,t=1',ex:'값이 복사돼 a = 1, b = 2. t = a → 1.'},
+   {ln:2,fr:'main:x=1,y=2|swap:a=2,b=2,t=1',ex:'a = b → a는 2.'},
+   {ln:3,fr:'main:x=1,y=2|swap:a=2,b=1,t=1',ex:'b = t → b는 1. swap의 방에서는 바뀌었어요!'},
+   {q:'swap이 끝나고 printf가 출력하는 값은?',ch:['1 2','2 1'],ans:'1 2',fr:'main:x=1,y=2',ex:'바뀐 건 swap의 방에 있는 복사본 a, b뿐이에요. 값에 의한 전달(Call by Value)이라 main의 x, y는 그대로예요.'},
+   {ln:8,out:'1 2',ex:'1 2 출력. 함수는 매개변수(복사본)를 바꿔도 원래 변수에 영향을 주지 않아요.'}],
+  win:'C는 인자의 값을 복사해서 넘겨요(Call by Value). 함수 안에서 바꿔도 main의 변수는 그대로!'}
+];
+
+/* ================= ② 함수 공장 / ③ 호출 조립 =================
+   F: 위젯 정의 ([lo,hi] 다이얼 | [문자열...] 카드), cfg: 처음 값
+   run(c, t) → {out, why} | {err, head} ;  expect(t) ;  lab(t) */
+const K=s=>`<span class="kw">${s}</span>`,T=s=>`<span class="ty">${s}</span>`,CM=s=>`<span class="cm">${esc(s)}</span>`;
+const NORET='값을 돌려주지 않아요';
+const MAKE=[
+ {name:'제곱 기계',det:'ret',sign:'🏭 수를 넣으면 <b>제곱</b>을 돌려주는 sq 함수를 완성하세요. 파란 카드를 누르면 바뀌어요.',
+  cfg:{b:0},F:{b:['return n * 2;','printf("%d", n * n);','return n * n;']},
+  code:(c,W)=>[`${T('int')} sq(${T('int')} n) {`,`    ${W('b')}`,'}',CM('// main에서: int r = sq(3);')],
+  tests:[3,5,-2],lab:n=>`sq(${n})`,expect:n=>n*n,
+  run:(c,n)=>c.b===0?{out:n*2,why:'n * 2는 두 배예요. 제곱은 n * n!'}:c.b===1?{err:'printf는 화면에 출력만 할 뿐, 값을 돌려주지 않아요. int r = sq(3); 의 r에는 쓰레기값이 들어가요. 값을 돌려주려면 return!',head:NORET}:{out:n*n},
+  hint:'함수가 값을 "돌려주려면" return 값; 을 써요.',win:'return n * n; — 값을 돌려주는 건 printf가 아니라 return이에요.'},
+ {name:'재료 받기',det:'param',sign:'🏭 두 수를 받아 <b>합</b>을 돌려주는 add 함수예요. 매개변수 카드를 고르세요.',
+  cfg:{p:0},F:{p:['()','(int a)','(int a, int b, int c)','(int a, int b)']},
+  code:(c,W)=>[`${T('int')} add${W('p')} {`,`    ${K('return')} a + b;`,'}',CM('// main에서: add(2, 3), add(10, -4), add(0, 7)')],
+  tests:[[2,3],[10,-4],[0,7]],lab:t=>`add(${t[0]}, ${t[1]})`,expect:t=>t[0]+t[1],
+  run:(c,t)=>c.p===0?{err:'a와 b가 선언되지 않았어요. 함수 안에서 쓰는 값은 매개변수로 받아야 해요. 또 add(2, 3)은 인자를 2개 주는데 받을 자리가 없어요.'}
+   :c.p===1?{err:'b가 선언되지 않았어요. add(2, 3)은 인자 2개를 주는데 매개변수는 1개뿐이에요.'}
+   :c.p===2?{err:'매개변수는 3개인데 add(2, 3)은 인자를 2개만 줘요. 개수가 맞아야 해요.'}:{out:t[0]+t[1]},
+  hint:'인자 2개 → 매개변수 2개. 함수 안에서 쓰는 이름 a, b로 받아요.',win:'(int a, int b) — 인자 2개가 순서대로 a, b에 복사돼요.'},
+ {name:'반환형 고르기',det:'ret',sign:'🏭 두 정수의 <b>평균</b>(소수점까지)을 돌려주는 avg 함수예요. 반환형을 고르세요.',
+  cfg:{r:0},F:{r:['int','void','double']},
+  code:(c,W)=>[`${W('r')} avg(${T('int')} a, ${T('int')} b) {`,`    ${K('return')} (a + b) / 2.0;`,'}',CM('// main에서: avg(3, 4), avg(5, 5), avg(1, 2)')],
+  tests:[[3,4],[5,5],[1,2]],lab:t=>`avg(${t[0]}, ${t[1]})`,expect:t=>(t[0]+t[1])/2,
+  run:(c,t)=>c.r===1?{err:'void는 "돌려주는 값 없음"이에요. 그런데 return (a + b) / 2.0; 으로 값을 돌려주려고 해서 오류예요.'}
+   :c.r===0?{out:Math.trunc((t[0]+t[1])/2),why:'반환형이 int라서 3.5가 3으로 잘려서 돌아가요.'}:{out:(t[0]+t[1])/2},
+  hint:'3.5처럼 소수를 돌려주려면 반환형도 소수 자료형이어야 해요.',win:'double avg(...) — 반환형이 돌려줄 값의 자료형과 맞아야 해요.'},
+ {name:'큰 값 기계',det:'ret',sign:'🏭 두 수 중 <b>큰 값</b>을 돌려주는 max2 함수예요. 몸체 카드를 고르세요. 시험 3번을 모두 통과해야 해요!',
+  cfg:{b:0},F:{b:['return a;','if (a > b) return a;','if (a > b) return b;\n    return a;','if (a > b) return a;\n    return b;']},
+  code:(c,W)=>[`${T('int')} max2(${T('int')} a, ${T('int')} b) {`,`    ${W('b')}`,'}'],
+  tests:[[7,3],[2,9],[5,5]],lab:t=>`max2(${t[0]}, ${t[1]})`,expect:t=>Math.max(...t),
+  run:(c,t)=>c.b===0?{out:t[0],why:'항상 a만 돌려주면 b가 더 클 때 틀려요.'}
+   :c.b===1?(t[0]>t[1]?{out:t[0]}:{out:'???',why:'a > b가 거짓이면 return이 없어서 쓰레기값이 돌아가요. 모든 경우에 return이 있어야 해요.'})
+   :c.b===2?{out:t[0]>t[1]?t[1]:t[0],why:'a가 클 때 b를 돌려주면 작은 값이 나와요.'}:{out:t[0]>t[1]?t[0]:t[1]},
+  hint:'a가 크면 a, 아니면 b. 어떤 경우에도 return이 실행되게!',win:'if (a > b) return a; return b; — a가 크면 바로 돌아가고, 아니면 아래 줄에서 b를 돌려줘요.'},
+ {name:'판정 기계',det:'ret',sign:'🏭 짝수면 <b>1</b>, 홀수면 <b>0</b>을 돌려주는 isEven 함수예요.',
+  cfg:{b:0},F:{b:['return n % 2;','printf("%d", n % 2 == 0);','return n / 2 == 0;','return n % 2 == 0;']},
+  code:(c,W)=>[`${T('int')} isEven(${T('int')} n) {`,`    ${W('b')}`,'}',CM('// 비교식 (n % 2 == 0)은 참이면 1, 거짓이면 0')],
+  tests:[4,7,0,10],lab:n=>`isEven(${n})`,expect:n=>n%2===0?1:0,
+  run:(c,n)=>c.b===0?{out:n%2,why:'n % 2는 나머지예요. 짝수면 0, 홀수면 1 — 반대로 나와요.'}
+   :c.b===1?{err:'printf는 출력만 하고 값을 돌려주지 않아요. isEven의 결과를 if 같은 곳에 쓰려면 return이 필요해요.',head:NORET}
+   :c.b===2?{out:Math.trunc(n/2)===0?1:0,why:'n / 2는 몫이에요. 짝수 판정은 나머지 %로 해요.'}:{out:n%2===0?1:0},
+  hint:'짝수 = 2로 나눈 나머지가 0. 비교식의 결과(1 또는 0)를 그대로 돌려줘요.',win:'return n % 2 == 0; — 비교 결과 1/0을 그대로 돌려줘요.'},
+ {name:'보스: 합계 기계',det:'ret',sign:'👑 1부터 n까지의 <b>합</b>을 돌려주는 sumTo 함수를 처음부터 조립하세요. 반환형, 매개변수, 몸체 모두!',
+  cfg:{r:0,p:0,b:0},F:{r:['void','int'],p:['()','(int n)'],b:[
+   'int i, s = 0;\n    for (i = 1; i <= n; i++) s += i;\n    printf("%d", s);',
+   'int i, s = 0;\n    for (i = 1; i <= n; i++) {\n        s += i;\n        return s;\n    }',
+   'int i, s = 0;\n    for (i = 1; i < n; i++) s += i;\n    return s;',
+   'int i, s = 0;\n    for (i = 1; i <= n; i++) s += i;\n    return s;']},
+  code:(c,W)=>[`${W('r')} sumTo${W('p')} {`,`    ${W('b')}`,'}',CM('// main에서: int r = sumTo(3);')],
+  tests:[3,5,1],lab:n=>`sumTo(${n})`,expect:n=>n*(n+1)/2,
+  run:(c,n)=>{
+   if(c.p===0)return{err:'n이 선언되지 않았어요. sumTo(3)의 3을 받을 매개변수가 필요해요.'};
+   if(c.r===0&&c.b!==0)return{err:'void 함수는 값을 돌려줄 수 없는데 return s; 가 있어요.'};
+   if(c.b===0)return c.r===0?{err:'void 함수라 돌려주는 값이 없어서 int r = sumTo(3); 으로 받을 수 없어요.'}:{err:'printf로 출력만 하고 return이 없어요. int r = sumTo(3); 의 r에는 쓰레기값!',head:NORET};
+   if(c.b===1)return{out:1,why:'return이 반복 안에 있어서 첫 바퀴(s = 1)에서 바로 함수가 끝나요.'};
+   if(c.b===2)return{out:n*(n-1)/2,why:'i < n 이라서 n을 빼고 더해요.'};
+   return{out:n*(n+1)/2}},
+  hint:'int sumTo(int n), 반복이 다 끝난 뒤에 return s;',win:'int sumTo(int n) { ... 반복이 끝난 뒤 return s; } — 반환형, 매개변수, return 위치 모두 정확해요.'}
+];
+const CALL=[
+ {name:'인자 순서',det:'param',sign:'🧩 준비된 power 함수로 <b>2의 3제곱(8)</b>을 출력하세요. 카드를 누르면 숫자가 바뀌어요.',
+  cfg:{x:1,y:0},F:{x:['2','3'],y:['2','3']},
+  code:(c,W)=>[CM('// 준비된 함수: int power(int base, int exp)  → base를 exp번 곱함'),`${T('int')} main() {`,`    printf("%d", power(${W('x')}, ${W('y')}));`,'}'],
+  tests:[0],lab:()=>'출력',expect:()=>8,
+  run:c=>{const b=+'23'[c.x],e=+'23'[c.y];return{out:b**e,why:`power(${b}, ${e})는 ${b}${b===3?'을':'를'} ${e}번 곱해요. 첫 번째 인자가 base, 두 번째가 exp예요.`}},
+  hint:'인자는 순서대로 매개변수에 들어가요: 첫 번째 → base, 두 번째 → exp',win:'power(2, 3) — 인자는 순서대로 base, exp에 복사돼요.'},
+ {name:'반환값 받기',det:'ret',sign:'🧩 add 함수가 돌려주는 값을 <b>r에 저장</b>해서 9를 출력하세요.',
+  cfg:{k:0},F:{k:['add(4, 5);','add(4, 5) = r;','r = add;','r = add(4, 5);']},
+  code:(c,W)=>[CM('// 준비된 함수: int add(int a, int b)  → a + b를 돌려줌'),`${T('int')} main() {`,`    ${T('int')} r = 0;`,`    ${W('k')}`,'    printf("%d", r);','}'],
+  tests:[0],lab:()=>'출력',expect:()=>9,
+  run:c=>c.k===0?{out:0,why:'add(4, 5)는 9를 돌려주지만 아무도 받지 않아 버려져요. r은 그대로 0.'}
+   :c.k===1?{err:'= 의 왼쪽에는 값을 담을 변수가 와야 해요. 함수 호출 결과에는 대입할 수 없어요.'}
+   :c.k===2?{err:'add 뒤에 ( )와 인자가 없으면 호출이 아니에요.'}:{out:9},
+  hint:'돌려받은 값은 변수 = 함수(인자); 로 받아요.',win:'r = add(4, 5); — 함수가 돌려준 값을 변수에 저장했어요.'},
+ {name:'void는 문장으로',det:'vd',sign:'🧩 준비된 line 함수로 <b>-----</b> (5개)를 출력하세요.',
+  cfg:{k:0},F:{k:['int r = line(5);','printf("%d", line(5));','line;','line(5);']},
+  code:(c,W)=>[CM('// 준비된 함수: void line(int n)  → -를 n개 출력, 돌려주는 값 없음'),`${T('int')} main() {`,`    ${W('k')}`,`    ${K('return')} 0;`,'}'],
+  tests:[0],lab:()=>'출력',expect:()=>'-----',
+  run:c=>c.k===0?{err:'void 함수는 돌려주는 값이 없어서 r에 저장할 수 없어요.'}
+   :c.k===1?{err:'void 함수는 돌려주는 값이 없어서 printf로 출력할 값도 없어요.'}
+   :c.k===2?{out:'',why:'line; 은 함수 이름만 쓴 것이라 호출이 아니에요. ( )가 있어야 실행돼요.'}:{out:'-----'},
+  hint:'void 함수는 한 문장으로 호출해요: 함수이름(인자);',win:'line(5); — void 함수는 값을 받지 않고 문장으로 호출해요.'},
+ {name:'결과를 인자로',det:'nest',sign:'🧩 max2(두 수 중 큰 값)로 <b>세 수 중 가장 큰 값</b>을 출력하세요. 다른 값으로 두 번 더 점검해요!',
+  cfg:{k:0},F:{k:['max2(a, b)','max2(a, b, c)','max2(a, b) + c','max2(max2(a, b), c)']},
+  code:(c,W,v)=>[CM('// 준비된 함수: int max2(int x, int y)  → 둘 중 큰 값'),`${T('int')} main() {`,`    ${T('int')} a = ${v.a}, b = ${v.b}, c = ${v.c};`,`    printf("%d", ${W('k')});`,'}'],
+  tests:[{a:4,b:9,c:6},{a:8,b:2,c:11},{a:5,b:3,c:1}],lab:v=>`a=${v.a}, b=${v.b}, c=${v.c}`,expect:v=>Math.max(v.a,v.b,v.c),
+  run:(c,v)=>{const m=(x,y)=>x>y?x:y;
+   return c.k===1?{err:'max2는 매개변수가 2개인데 인자를 3개 줬어요.'}
+   :c.k===0?{out:m(v.a,v.b),why:'max2(a, b)는 c를 비교하지 않아요.'}
+   :c.k===2?{out:m(v.a,v.b)+v.c,why:'큰 값에 c를 더하면 합이 돼요. 비교해야 해요.'}:{out:m(m(v.a,v.b),v.c)}},
+  hint:'먼저 max2(a, b)로 a, b 중 큰 값을 구하고, 그 결과를 c와 한 번 더 비교해요.',win:'max2(max2(a, b), c) — 안쪽 호출의 결과가 바깥 호출의 인자가 돼요.'},
+ {name:'원래 값을 바꾸려면',det:'cbv',sign:'🧩 twice 함수로 <b>x를 10으로</b> 만들어 출력하세요.',
+  cfg:{k:0},F:{k:['twice(x);','twice(x) = x;','x == twice(x);','x = twice(x);']},
+  code:(c,W)=>[CM('// 준비된 함수: int twice(int n) { n = n * 2; return n; }'),`${T('int')} main() {`,`    ${T('int')} x = 5;`,`    ${W('k')}`,'    printf("%d", x);','}'],
+  tests:[0],lab:()=>'출력',expect:()=>10,
+  run:c=>c.k===0?{out:5,why:'twice 안에서 바뀐 건 복사본 n이에요(값에 의한 전달). 돌려준 10은 받지 않아 버려지고 x는 5 그대로.'}
+   :c.k===1?{err:'함수 호출 결과에는 대입할 수 없어요. = 의 왼쪽에는 변수가 와야 해요.'}
+   :c.k===2?{out:5,why:'== 는 비교만 해요. x에 아무것도 저장하지 않아요.'}:{out:10},
+  hint:'함수는 x를 직접 바꿀 수 없어요. 돌려준 값을 x에 다시 저장해요.',win:'x = twice(x); — 값에 의한 전달이라, 결과는 return으로 받아서 저장해요.'},
+ {name:'보스: 반복 + 호출',det:'nest',sign:'👑 sq 함수와 for를 써서 <b>1 4 9 16</b>을 출력하세요.',
+  cfg:{s:0,e:3,k:0},F:{s:[0,9],e:[0,9],k:['sq(4)','sq','sq(i * i)','sq(i)']},
+  code:(c,W)=>[CM('// 준비된 함수: int sq(int x)  → x * x'),`${K('for')} (i = ${W('s')}; i &lt;= ${W('e')}; i++)`,`    printf("%d ", ${W('k')});`],
+  tests:[0],lab:()=>'출력',expect:()=>'1 4 9 16',
+  run:c=>{if(c.k===1)return{err:'sq 뒤에 ( )와 인자가 없어서 호출이 아니에요.'};const o=[];
+   for(let i=c.s;i<=c.e&&o.length<12;i++)o.push(c.k===0?16:c.k===2?i**4:i*i);
+   return{out:o.join(' '),why:c.k===0?'sq(4)는 항상 16이에요. 반복마다 바뀌는 i를 인자로!':c.k===2?'sq(i * i)는 i의 네제곱이에요.':'반복 범위를 확인하세요: 1부터 4까지.'}},
+  hint:'i가 1, 2, 3, 4로 바뀌고, 매번 sq(i)를 호출해요.',win:'for (i = 1; i <= 4; i++) printf("%d ", sq(i)); — 반복마다 다른 인자로 같은 함수를 호출해요.'}
+];
+
+/* ================= 공통 ================= */
+const MODES={
+ trace:{name:'실행 추적',data:TRACE,intro:'프로그램이 실행되는 길을 직접 따라가요. "다음에 실행될 줄"을 누르세요. 함수를 호출하면 그 안으로 들어가고, 끝나면 돌아와요. 오른쪽의 "방"에서 함수마다 따로 있는 변수를 볼 수 있어요. 7스테이지를 깨거나 하트 5개를 다 쓰면 끝!'},
+ make:{name:'함수 공장',data:MAKE,intro:'함수를 직접 만들어요! 파란 카드(누르면 바뀜)로 반환형, 매개변수, 몸체를 골라 ▶ 실행. 공장이 여러 값으로 시험해서 모두 맞아야 통과예요. 6스테이지를 깨거나 하트 5개를 다 쓰면 끝!'},
+ call:{name:'호출 조립',data:CALL,intro:'이번엔 준비된 함수를 "쓰는" 쪽이에요. 인자를 어떻게 넘기고, 돌려준 값을 어떻게 받을지 카드를 골라 ▶ 실행. 6스테이지를 깨거나 하트 5개를 다 쓰면 끝!'}
+};
+const stage=$('stage'),ov=$('ov'),note=$('note'),det=$('det');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S={mode:'trace',run:false,busy:false,i:0,score:0,tok:0,log:[]};
+const H={hearts:5,stars:[],fails:0};
+let onNext=null,onMore=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,RM?ms/3:ms));
+const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const html=s=>{const d=mk('div');d.innerHTML=s;return d};
+function codeNodes(src){const out=[];src.split('\n').forEach((ln,i)=>{if(i)out.push('\n');const k=ln.indexOf('//');if(k<0)out.push(ln);else out.push(ln.slice(0,k),mk('span',ln.slice(k),'cm'))});return out}
+function pop(txt){const p=mk('div',txt,'scorepop');p.style.left='50%';p.style.top='40%';p.style.transform='translate(-50%,0)';stage.append(p);setTimeout(()=>p.remove(),820)}
+function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
+function hud(){$('score').textContent=S.score;const n=MODES[S.mode].data.length;$('prog').textContent=Math.min(S.i+1,n)+'/'+n+'스테이지';
+  const t='❤'.repeat(Math.max(0,H.hearts))+'🤍'.repeat(5-Math.max(0,H.hearts));$('tHearts').textContent=t;$('bHearts').textContent=t}
+function addLog(code,ok,txt){
+  S.log.unshift([code,ok,txt]);S.log.length=Math.min(S.log.length,7);
+  $('log').replaceChildren(...S.log.map(([c,g,t])=>{const li=mk('li'),r=mk('span',g?'맞음':'틀림','r');r.style.background=g?'var(--yes)':'var(--no)';li.append(r,mk('code',c),' '+t);return li}));
+}
+function showNote(o){
+  note.style.setProperty('--c',o.c);$('nHead').textContent=o.head;$('nBody').replaceChildren(...o.body);
+  $('nHint').textContent=o.hint||'';$('next').textContent=o.btn;onNext=o.next;
+  $('nMore').hidden=!o.more;if(o.more){$('nMore').textContent=o.more[0];onMore=o.more[1]}
+  note.hidden=false;note.scrollTop=0;$('next').focus({preventScroll:true});
+}
+function showDetail(d){
+  det.style.setProperty('--c',d.c);det.replaceChildren();
+  const h=mk('div',null,'dh'),h2=mk('h2',d.t),x=mk('button','닫기','btn x');h2.id='dT';x.addEventListener('click',()=>{det.hidden=true});h.append(h2);
+  const vk=Object.keys(VIDEOS).find(k=>DET[k]===d);
+  if(vk){const vb=mk('button','🎬 영상 강의 '+vLen(VIDEOS[vk]),'btn vbtn');vb.addEventListener('click',()=>vOpen(vk));h.append(vb)}
+  h.append(x);
+  const tb=mk('table');for(const [a,b] of d.rows){const tr=mk('tr');tr.append(mk('th',a),mk('td',b));tb.append(tr)}
+  const list=a=>{const u=mk('ul');for(const s of a)u.append(mk('li',s));return u};
+  const pre=mk('pre');pre.append(...codeNodes(d.code));
+  det.append(h,mk('p',d.lead),tb,mk('h3','이렇게 써요'),list(d.rules),mk('h3','주의할 점'),list(d.warn),mk('h3','예제'),pre);
+  det.hidden=false;det.scrollTop=0;x.focus({preventScroll:true});
+}
+/* ================= 영상 강의 ================= */
+const vc=src=>src.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\[\[(\w+):(.*?)\|(.*?)\]\]/g,'<span data-p="$1" data-l="$3">$2</span>');
+/* 장면 = {ch:장 이름, s:처음 화면, lines:[[자막, 바뀔 화면, 읽을 문장(생략하면 자막)]]}
+   화면: title, code, hi[], rooms[{n,v,on,gone,hi,ret}], chips, note, calc, calcNo, out[] */
+const COL={int:'var(--int)',double:'var(--dbl)',char:'var(--chr)'};
+const R=(n,v={},o={})=>({n,v,...o});
+const VCODE={
+ fl1:vc('[[int:void hello() {|정의: 만들어 두기]]\n    printf("안녕!\\n");\n}\n[[ok:int main() {|여기서 시작]]\n    [[s1:hello();|1번째 호출]]\n    [[s2:hello();|2번째 호출]]\n    return 0;\n}'),
+ pa1:vc('int power(int [[int:base|매개변수 1]], int [[dbl:exp|매개변수 2]]) {\n    int r = 1, i;\n    for (i = 0; i < exp; i++)\n        r *= base;\n    return r;\n}\nprintf("%d", power([[s1:2|인자 1]], [[s2:3|인자 2]]));'),
+ pa2:vc('[[ok:power(2, 3)|2의 3제곱]]   →  8\n[[hot:power(3, 2)|3의 2제곱]]   →  9\n[[bad:power(2)|개수 부족]]      →  오류'),
+ re1:vc('int add(int x, int y) {\n    [[ok:return x + y;|값 들고 돌아가기]]\n}\nint main() {\n    int r = [[hot:add(2, 3)|이 자리가 5로]];\n    printf("%d", r);\n}'),
+ re2:vc('[[dbl:double|반환형]] avg(int a, int b) {\n    return (a + b) / 2.0;\n}\n[[bad:int|반환형이 int면?]] half(int a, int b) {\n    return (a + b) / 2.0;\n}'),
+ vd1:vc('[[chr:void|돌려줄 값 없음]] line(int n) {\n    int i;\n    for (i = 0; i < n; i++)\n        printf("-");\n    printf("\\n");\n}\n[[ok:line(5);|문장으로 호출]]'),
+ vd2:vc('[[bad:int r = line(5);|받을 값이 없음]]\n\nvoid f() {\n    [[hot:return 1;|✕ 오류]]\n    [[ok:return;|이건 OK]]\n}'),
+ lo1:vc('void reset(int n) {\n    [[s1:n = 0;|reset 방의 n]]\n}\nint main() {\n    [[int:int n = 7;|main 방의 n]]\n    [[s2:reset(n);|값 7만 전달]]\n    [[s3:printf("%d", n);|main의 n]]\n}'),
+ cb1:vc('int twice(int n) {\n    n = n * 2;\n    return n;\n}\nint x = 5;\n[[bad:twice(x);|돌려준 값 버림]]\n[[ok:x = twice(x);|받아서 대입]]'),
+ cb2:vc('void swap(int a, int b) {\n    int t = a;  a = b;  b = t;\n}\nint x = 1, y = 2;\n[[hot:swap(x, y);|복사본만 교환]]'),
+ ne1:vc('int sq(int x) { return x * x; }\nint sum2(int a, int b) {\n    return [[s1:sq(a)|먼저]] + [[s2:sq(b)|다음]];\n}\nprintf("%d", [[hot:sum2(1, 2)|main이 호출]]);'),
+ ne2:vc('printf("%d", max2([[hot:max2(3, 9)|안쪽부터]], 4));'),
+ pr1:vc('int main() {\n    printf("%d", [[bad:add(2, 3)|add가 뭐지?]]);\n}\nint add(int x, int y) {\n    return x + y;\n}'),
+ pr2:vc('[[ok:int add(int x, int y);|원형: 세미콜론]]\nint main() {\n    printf("%d", [[s1:add(2, 3)|이제 알아요]]);\n}\n[[int:int add(int x, int y) {|정의: 몸체]]\n    return x + y;\n}')
+};
+const VIDEOS={
+ flow:{t:'함수 정의와 호출',scenes:[
+  {ch:'시작',s:{title:{h:'함수 정의와 호출',lines:['이름 붙인 코드 묶음','부르면 들어갔다가 돌아와요']}},lines:[
+   ['함수는 자주 쓰는 코드에 이름을 붙여 둔 묶음이에요.']]},
+  {ch:'정의',s:{code:'fl1',out:[]},lines:[
+   ['hello 함수를 정의했어요. 그런데 정의만 해 두면 실행되지 않아요.',{hi:['int']},'헬로 함수를 정의했어요. 그런데 정의만 해 두면 실행되지 않아요.'],
+   ['프로그램은 언제나 main에서 시작해요.',{hi:['ok'],rooms:[R('main',{},{on:true})]},'프로그램은 언제나 메인에서 시작해요.']]},
+  {ch:'호출 따라가기',s:{code:'fl1',rooms:[R('main',{},{on:true})],out:[]},lines:[
+   ['hello(); 를 만나면 hello 안으로 들어가요.',{hi:['s1'],rooms:[R('main'),R('hello',{},{on:true})],out:['안녕!']},'헬로 호출을 만나면 헬로 안으로 들어가요.'],
+   ['함수의 닫는 중괄호를 만나면 호출한 곳으로 돌아와요.',{hi:[],rooms:[R('main',{},{on:true}),R('hello',{},{gone:true})]}],
+   ['다음 줄에서 한 번 더 호출해요.',{hi:['s2'],rooms:[R('main'),R('hello',{},{on:true})],out:['안녕!','안녕!']}],
+   ['같은 함수를 몇 번이든 부를 수 있어요. 안녕!이 두 번 출력됐어요.',{hi:[],rooms:[R('main',{},{on:true}),R('hello',{},{gone:true})]}]]},
+  {ch:'정리',s:{title:{h:'정리',lines:['정의 = 만들어 두기','호출 = 실행하기','main → 함수 안 → 돌아와서 다음 줄']}},lines:[
+   ['정리할게요. 정의는 만들어 두기, 호출은 실행하기. 끝나면 호출한 곳으로 돌아와요.']]}
+ ]},
+ param:{t:'매개변수와 인자',scenes:[
+  {ch:'시작',s:{title:{h:'매개변수와 인자',lines:['인자: 호출할 때 넘기는 값','매개변수: 함수가 받는 변수']}},lines:[
+   ['함수에 값을 넘겨 주는 방법을 알아볼게요.']]},
+  {ch:'값 넘기기',s:{code:'pa1',out:[]},lines:[
+   ['호출할 때 넘기는 값이 인자, 함수가 받는 변수가 매개변수예요.',{hi:['s1','s2','int','dbl']}],
+   ['첫 번째 인자 2는 첫 번째 매개변수 base로 복사돼요.',{hi:['s1','int'],rooms:[R('main'),R('power',{base:'2'},{on:true,hi:['base']})]},'첫 번째 인자 2는 첫 번째 매개변수 베이스로 복사돼요.'],
+   ['두 번째 인자 3은 두 번째 매개변수 exp로.',{hi:['s2','dbl'],rooms:[R('main'),R('power',{base:'2',exp:'3'},{on:true,hi:['exp']})]},'두 번째 인자 3은 두 번째 매개변수 익스프로.'],
+   ['2를 3번 곱해서 8을 돌려줘요.',{hi:[],rooms:[R('main'),R('power',{base:'2',exp:'3',r:'8'},{on:true,hi:['r'],ret:'8'})],calc:'2 × 2 × 2 = 8',out:['8']}]]},
+  {ch:'순서와 개수',s:{code:'pa2'},lines:[
+   ['순서가 중요해요. power(2, 3)은 2의 3제곱, 8.',{hi:['ok']},'순서가 중요해요. 파워 2, 3은 2의 3제곱, 8.'],
+   ['순서를 바꾼 power(3, 2)는 3의 2제곱, 9예요.',{hi:['hot']},'순서를 바꾼 파워 3, 2는 3의 2제곱, 9예요.'],
+   ['인자 개수도 매개변수 개수와 같아야 해요. 하나만 넘기면 오류!',{hi:['bad']}]]},
+  {ch:'정리',s:{title:{h:'정리',lines:['인자 → 매개변수로 순서대로 복사','개수와 순서를 맞추기']}},lines:[
+   ['정리할게요. 인자는 순서대로 매개변수에 복사돼요. 개수와 순서를 꼭 맞추세요.']]}
+ ]},
+ ret:{t:'반환값 return',scenes:[
+  {ch:'시작',s:{title:{h:'반환값 return',lines:['값을 들고 호출한 곳으로','호출한 자리가 그 값으로']}},lines:[
+   ['return은 함수가 계산한 값을 돌려주는 문장이에요.',null,'리턴은 함수가 계산한 값을 돌려주는 문장이에요.']]},
+  {ch:'따라가기',s:{code:'re1',rooms:[R('main',{r:'???'},{on:true})],out:[]},lines:[
+   ['main에서 add(2, 3)을 호출해요. x는 2, y는 3.',{hi:['hot'],rooms:[R('main',{r:'???'}),R('add',{x:'2',y:'3'},{on:true})]},'메인에서 애드 2, 3을 호출해요. x는 2, y는 3.'],
+   ['x + y를 계산한 5를 들고 return!',{hi:['ok'],rooms:[R('main',{r:'???'}),R('add',{x:'2',y:'3'},{on:true,ret:'5'})],calc:'2 + 3 = 5'},'x 더하기 y를 계산한 5를 들고 리턴!'],
+   ['호출한 자리가 5로 바뀌어서, r에 5가 들어가요.',{hi:['hot'],rooms:[R('main',{r:'5'},{on:true,hi:['r']}),R('add',{x:'2',y:'3'},{gone:true})],calc:'int r = add(2, 3);  →  int r = 5;'},'호출한 자리가 5로 바뀌어서, r에 5가 들어가요.'],
+   ['그래서 5가 출력돼요.',{hi:[],out:['5']}]]},
+  {ch:'반환형',s:{code:'re2'},lines:[
+   ['함수 이름 앞의 자료형이 반환형이에요. avg는 double을 돌려줘요.',{hi:['dbl'],calc:'avg(3, 4) = 3.5'},'함수 이름 앞의 자료형이 반환형이에요. 에버리지는 더블을 돌려줘요.'],
+   ['반환형이 int면 3.5를 돌려줘도 3으로 잘려요.',{hi:['bad'],calc:'half(3, 4) = 3   (3.5가 아님!)',calcNo:true}],
+   ['그리고 return을 만나면 그 함수의 나머지 줄은 실행되지 않아요.',{hi:[],calc:null},'그리고 리턴을 만나면 그 함수의 나머지 줄은 실행되지 않아요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['return 값;  → 값 들고 돌아가기','호출한 자리 = 돌려받은 값','반환형과 값의 자료형 맞추기']}},lines:[
+   ['정리할게요. 호출한 자리가 돌려받은 값으로 바뀐다고 생각하세요.']]}
+ ]},
+ vd:{t:'void 함수',scenes:[
+  {ch:'시작',s:{title:{h:'void 함수',lines:['돌려줄 값이 없는 함수','"일만 하는" 함수']}},lines:[
+   ['어떤 함수는 값을 돌려주지 않고 일만 해요.']]},
+  {ch:'void',s:{code:'vd1',out:[]},lines:[
+   ['돌려줄 값이 없으면 반환형 자리에 void를 써요.',{hi:['chr']},'돌려줄 값이 없으면 반환형 자리에 보이드를 써요.'],
+   ['line(5); 처럼 한 문장으로 호출해요.',{hi:['ok'],rooms:[R('main'),R('line',{n:'5'},{on:true})]},'라인 5, 처럼 한 문장으로 호출해요.'],
+   ['대시 다섯 개를 출력하는 일만 하고 돌아와요.',{rooms:[R('main',{},{on:true}),R('line',{n:'5'},{gone:true})],out:['-----']}]]},
+  {ch:'주의할 점',s:{code:'vd2'},lines:[
+   ['void 함수는 돌려주는 값이 없으니, 변수에 받을 수 없어요.',{hi:['bad']},'보이드 함수는 돌려주는 값이 없으니, 변수에 받을 수 없어요.'],
+   ['void 함수에서 return 1처럼 값을 돌려주면 오류예요.',{hi:['hot']},'보이드 함수에서 리턴 1처럼 값을 돌려주면 오류예요.'],
+   ['값 없이 return; 만 쓰는 건 괜찮아요. 바로 끝내고 돌아가요.',{hi:['ok']},'값 없이 리턴만 쓰는 건 괜찮아요. 바로 끝내고 돌아가요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['void = 돌려줄 값 없음','line(5);  문장으로 호출','return;  (값 없이)']}},lines:[
+   ['정리할게요. 보이드 함수는 문장으로 호출하고, 값을 받으려고 하지 마세요.']]}
+ ]},
+ local:{t:'지역변수와 방',scenes:[
+  {ch:'시작',s:{title:{h:'지역변수와 방',lines:['함수마다 자기만의 방','호출될 때 생기고 끝나면 사라져요']}},lines:[
+   ['함수 안에서 만든 변수는 그 함수만의 방에 살아요.']]},
+  {ch:'따라가기',s:{code:'lo1',out:[]},lines:[
+   ['main의 방에 n = 7이 있어요.',{hi:['int'],rooms:[R('main',{n:'7'},{on:true,hi:['n']})]},'메인의 방에 n 이퀄 7이 있어요.'],
+   ['reset(n)을 호출하면 reset의 방이 새로 생겨요. 그 안에 새 n이 만들어지고 7이 복사돼요.',{hi:['s2'],rooms:[R('main',{n:'7'}),R('reset',{n:'7'},{on:true,hi:['n']})]},'리셋 n을 호출하면 리셋의 방이 새로 생겨요. 그 안에 새 n이 만들어지고 7이 복사돼요.'],
+   ['n = 0은 reset의 방에 있는 n만 바꿔요.',{hi:['s1'],rooms:[R('main',{n:'7'}),R('reset',{n:'0'},{on:true,hi:['n']})]},'n 이퀄 0은 리셋의 방에 있는 n만 바꿔요.'],
+   ['reset이 끝나면 방도, 그 안의 n도 사라져요.',{hi:[],rooms:[R('main',{n:'7'},{on:true}),R('reset',{n:'0'},{gone:true})]},'리셋이 끝나면 방도, 그 안의 n도 사라져요.'],
+   ['main의 n은 그대로 7이에요.',{hi:['s3'],rooms:[R('main',{n:'7'},{on:true,hi:['n']}),R('reset',{n:'0'},{gone:true})],out:['7']},'메인의 n은 그대로 7이에요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['지역변수: 그 함수의 방 안에서만','이름이 같아도 다른 변수','주고받기: 인자와 return']}},lines:[
+   ['정리할게요. 이름이 같아도 방이 다르면 다른 변수예요. 값은 인자와 리턴으로 주고받아요.']]}
+ ]},
+ cbv:{t:'값에 의한 전달',scenes:[
+  {ch:'시작',s:{title:{h:'값에 의한 전달',lines:['Call by Value','값을 복사해서 넘겨요']}},lines:[
+   ['C는 인자를 넘길 때 값을 복사해서 넘겨요. 이것을 값에 의한 전달이라고 해요.']]},
+  {ch:'버려지는 값',s:{code:'cb1',rooms:[R('main',{x:'5'},{on:true})]},lines:[
+   ['twice(x)를 호출하면 x의 값 5가 n으로 복사돼요.',{hi:['bad'],rooms:[R('main',{x:'5'}),R('twice',{n:'5'},{on:true,hi:['n']})]},'트와이스 x를 호출하면 x의 값 5가 n으로 복사돼요.'],
+   ['n을 10으로 바꾸고 10을 돌려주지만,',{rooms:[R('main',{x:'5'}),R('twice',{n:'10'},{on:true,hi:['n'],ret:'10'})]}],
+   ['받는 곳이 없어서 버려져요. x는 여전히 5!',{rooms:[R('main',{x:'5'},{on:true,hi:['x']}),R('twice',{n:'10'},{gone:true})],calc:'x = 5   (바뀌지 않음)',calcNo:true}]]},
+  {ch:'받아서 대입',s:{code:'cb1',rooms:[R('main',{x:'5'},{on:true})]},lines:[
+   ['바꾸고 싶으면 돌려준 값을 x에 대입해요.',{hi:['ok'],rooms:[R('main',{x:'5'}),R('twice',{n:'10'},{on:true,ret:'10'})]}],
+   ['이제 x는 10이 돼요.',{rooms:[R('main',{x:'10'},{on:true,hi:['x']}),R('twice',{n:'10'},{gone:true})],calc:'x = twice(x);  →  x = 10'},'이제 x는 10이 돼요.']]},
+  {ch:'swap',s:{code:'cb2',rooms:[R('main',{x:'1',y:'2'},{on:true})]},lines:[
+   ['swap 함수 안에서 a와 b를 바꾸면,',{hi:['hot'],rooms:[R('main',{x:'1',y:'2'}),R('swap',{a:'2',b:'1',t:'1'},{on:true,hi:['a','b']})]},'스왑 함수 안에서 a와 b를 바꾸면,'],
+   ['복사본만 바뀌어요. 원래 x와 y는 그대로 1과 2!',{rooms:[R('main',{x:'1',y:'2'},{on:true,hi:['x','y']}),R('swap',{a:'2',b:'1',t:'1'},{gone:true})]}]]},
+  {ch:'정리',s:{title:{h:'정리',lines:['인자는 값이 복사돼서 넘어감','함수 안에서 바꿔도 원래 변수는 그대로','결과는 x = twice(x); 처럼 받기']}},lines:[
+   ['정리할게요. 함수의 결과는 리턴으로 돌려받아서 대입하세요.']]}
+ ]},
+ nest:{t:'함수 안의 함수 호출',scenes:[
+  {ch:'시작',s:{title:{h:'함수 안의 함수 호출',lines:['방이 하나씩 쌓이고','나중에 생긴 방부터 사라져요']}},lines:[
+   ['함수 안에서 다른 함수를 부를 수도 있어요.']]},
+  {ch:'방 쌓기',s:{code:'ne1',rooms:[R('main',{},{on:true})],out:[]},lines:[
+   ['main이 sum2(1, 2)를 호출해요. sum2의 방이 생겨요.',{hi:['hot'],rooms:[R('main'),R('sum2',{a:'1',b:'2'},{on:true})]},'메인이 썸투 1, 2를 호출해요. 썸투의 방이 생겨요.'],
+   ['sum2 안에서 sq(a)를 호출하면 그 위에 sq의 방이 쌓여요.',{hi:['s1'],rooms:[R('main'),R('sum2',{a:'1',b:'2'}),R('sq',{x:'1'},{on:true,ret:'1'})]},'썸투 안에서 스퀘어 a를 호출하면 그 위에 스퀘어의 방이 쌓여요.'],
+   ['sq는 1을 돌려주고 사라져요.',{rooms:[R('main'),R('sum2',{a:'1',b:'2'},{on:true}),R('sq',{x:'1'},{gone:true})],calc:'sq(1) = 1'},'스퀘어는 1을 돌려주고 사라져요.'],
+   ['sq(b)를 호출하면 새 sq의 방이 생기고, 4를 돌려줘요.',{hi:['s2'],rooms:[R('main'),R('sum2',{a:'1',b:'2'}),R('sq',{x:'2'},{on:true,ret:'4'})],calc:'sq(2) = 4'},'스퀘어 b를 호출하면 새 스퀘어의 방이 생기고, 4를 돌려줘요.'],
+   ['sum2는 1 + 4 = 5를 돌려주고 사라져요. 5가 출력돼요.',{hi:[],rooms:[R('main',{},{on:true}),R('sum2',{a:'1',b:'2'},{gone:true})],calc:'1 + 4 = 5',out:['5']},'썸투는 1 더하기 4, 5를 돌려주고 사라져요. 5가 출력돼요.']]},
+  {ch:'결과를 인자로',s:{code:'ne2',out:[]},lines:[
+   ['호출 결과를 다른 호출의 인자로 쓸 수도 있어요. 안쪽부터 계산해요.',{hi:['hot']}],
+   ['안쪽 max2(3, 9)는 9.',{calc:'max2(3, 9) = 9'},'안쪽, 맥스투 3, 9는 9.'],
+   ['그 9가 바깥 호출의 인자가 돼서, max2(9, 4)는 9.',{calc:'max2(9, 4) = 9',out:['9']},'그 9가 바깥 호출의 인자가 돼서, 맥스투 9, 4는 9.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['호출할 때마다 방이 쌓임','나중에 생긴 방부터 사라짐','안쪽 호출부터 계산']}},lines:[
+   ['정리할게요. 방은 쌓였다가, 가장 나중에 생긴 방부터 사라져요.']]}
+ ]},
+ proto:{t:'함수 원형(선언)',scenes:[
+  {ch:'시작',s:{title:{h:'함수 원형(선언)',lines:['함수의 모양을 먼저 알려 주기']}},lines:[
+   ['컴파일러는 코드를 위에서 아래로 읽어요.']]},
+  {ch:'문제',s:{code:'pr1'},lines:[
+   ['main에서 add를 만났는데, add는 아직 아래에 있어요.',{hi:['bad']},'메인에서 애드를 만났는데, 애드는 아직 아래에 있어요.'],
+   ['컴파일러는 add가 무엇인지 몰라서 경고나 오류를 내요.',{calc:'warning: implicit declaration of function \'add\'',calcNo:true},'컴파일러는 애드가 무엇인지 몰라서 경고나 오류를 내요.']]},
+  {ch:'원형',s:{code:'pr2',out:[]},lines:[
+   ['main 위에 함수의 모양, 원형을 먼저 알려 줘요.',{hi:['ok']},'메인 위에 함수의 모양, 원형을 먼저 알려 줘요.'],
+   ['반환형, 이름, 매개변수까지 쓰고 세미콜론으로 끝내요. 몸체는 없어요.',{hi:['ok']}],
+   ['이제 add를 알고 있으니 정상으로 5가 출력돼요.',{hi:['s1'],out:['5']},'이제 애드를 알고 있으니 정상으로 5가 출력돼요.'],
+   ['몸체는 main 아래 정의에 써요. 원형과 정의의 모양은 같아야 해요.',{hi:['ok','int']},'몸체는 메인 아래 정의에 써요. 원형과 정의의 모양은 같아야 해요.']]},
+  {ch:'정리',s:{title:{h:'정리',lines:['원형: int add(int x, int y);','위치: main 위, 세미콜론','정의: main 아래, 몸체와 함께']}},lines:[
+   ['정리할게요. 함수를 메인 아래에 두려면, 메인 위에 원형을 먼저 써 주세요.']]}
+ ]}
+};
+const vSpeak=t=>[[/void/g,'보이드'],[/return/g,'리턴'],[/main/g,'메인'],[/(\w+)\[(\w+)\]\[(\w+)\]\[(\w+)\]/g,'$1 $2 $3 $4'],[/(\w+)\[(\w+)\]\[(\w+)\]/g,'$1 $2 $3'],[/(\w+)\[(\w+)\]/g,'$1 $2번 칸'],[/(\w+)\[(\w+)\]/g,'$1 $2번 칸'],[/printf/g,'프린트에프'],[/scanf/g,'스캔에프'],[/%lf/g,'퍼센트 엘 에프'],[/%\.2f/g,'퍼센트 점 2 에프'],[/%d/g,'퍼센트 디'],[/%f/g,'퍼센트 에프'],[/%c/g,'퍼센트 씨'],
+ [/\bdouble\b/g,'더블'],[/\bchar\b/g,'캐릭터'],[/\bint\b/g,'인트'],[/\+\+/g,' 플러스 플러스'],[/--/g,' 마이너스 마이너스'],[/\+=/g,' 플러스 이퀄 '],[/-=/g,' 마이너스 이퀄 '],[/\*=/g,' 곱하기 이퀄 '],[/%=/g,' 나머지 이퀄 '],[/==/g,' 이퀄 이퀄 '],[/!=/g,' 같지 않다 '],[/>=/g,' 크거나 같다 '],[/<=/g,' 작거나 같다 '],[/&&/g,' 그리고 '],[/\|\|/g,' 또는 '],[/>/g,' 크다 '],[/</g,' 작다 '],[/ = /g,' 이퀄 '],[/ \+ /g,' 더하기 '],
+ [/else if/g,'엘스 이프'],[/\bif\b/g,'이프'],[/\belse\b/g,'엘스'],[/\bswitch\b/g,'스위치'],[/\bcase\b/g,'케이스'],[/\bbreak\b/g,'브레이크'],[/\bdefault\b/g,'디폴트'],[/fall-through/g,'폴스루'],[/(^|[\s(])-(\d)/g,'$1마이너스 $2'],[/%/g,' 퍼센트 '],[/×/g,' 곱하기 '],[/→/g,', '],[/·/g,', '],[/['"“”;{}()]/g,' ']]
+ .reduce((s,[a,b])=>s.replace(a,b),t);
+const V={key:null,flat:[],pos:0,playing:false,tok:0,rate:1,mute:false,timer:null,voice:null};
+const vid=$('vid');
+const vEst=l=>Math.max(1.5,(l[2]||l[0]).length*.115+.5);
+const vFmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function vLen(v){let t=0;for(const sc of v.scenes)for(const l of sc.lines)t+=vEst(l);return '('+(t>=60?Math.floor(t/60)+'분 ':'')+(Math.round(t%60)?Math.round(t%60)+'초':'')+')'}
+function vPickVoice(){
+  if(!('speechSynthesis' in window))return null;
+  const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang));
+  return vs.find(v=>/Natural|Online/i.test(v.name))||vs.find(v=>/Google/i.test(v.name))||vs[0]||null;
+}
+if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',()=>{V.voice=vPickVoice();vNoteUpd()});
+function vNoteUpd(){$('vNote').textContent=V.mute?'🔇 소리 끔: 자막으로 진행해요':V.voice?'':'이 브라우저에 한국어 음성이 없어서 자막으로 진행해요'}
+function vOpen(k){
+  const v=VIDEOS[k];V.key=k;V.flat=[];
+  v.scenes.forEach((sc,si)=>sc.lines.forEach((l,li)=>V.flat.push({si,li,l})));
+  $('vT').textContent='🎬 '+v.t;V.voice=vPickVoice();vNoteUpd();
+  vid.style.setProperty('--c',DET[k].c);
+  const tot=V.flat.reduce((a,f)=>a+vEst(f.l),0);
+  $('vProg').querySelectorAll('u').forEach(u=>u.remove());
+  let acc=0;const chs=[];
+  V.flat.forEach((f,n)=>{if(f.li===0&&v.scenes[f.si].ch){chs.push([v.scenes[f.si].ch,n]);if(n){const u=mk('u');u.style.left=(acc/tot*100)+'%';$('vProg').append(u)}}acc+=vEst(f.l)});
+  $('vChap').replaceChildren(...chs.map(([c,n])=>{const b=mk('button',c);b.dataset.n=n;b.addEventListener('click',()=>vGo(n,true));return b}));
+  vid.hidden=false;vGo(0,true);
+}
+function vClose(){vStop();vid.hidden=true}
+function vStop(){V.tok++;V.playing=false;clearTimeout(V.timer);if('speechSynthesis' in window)speechSynthesis.cancel();$('vProf').classList.remove('talk');$('vPP').textContent='▶'}
+function vState(n){
+  const f=V.flat[n],sc=VIDEOS[V.key].scenes[f.si];
+  const st={title:null,code:null,hi:[],vars:null,rooms:null,bytes:null,chips:null,note:null,calc:null,calcNo:false,out:null,...sc.s};
+  for(let k=0;k<=f.li;k++)if(sc.lines[k][1])Object.assign(st,sc.lines[k][1]);
+  return st;
+}
+let vPrevV=null;
+function vDraw(n){
+  const st=vState(n),f=V.flat[n],sc=VIDEOS[V.key].scenes;
+  let ch='';for(let k=f.si;k>=0;k--)if(sc[k].ch){ch=sc[k].ch;break}
+  $('lvCh').textContent=ch;
+  $('vChap').querySelectorAll('button').forEach((b,j,all)=>{const nx=all[j+1];b.classList.toggle('on',n>=+b.dataset.n&&(!nx||n<+nx.dataset.n))});
+  $('vTitle').hidden=!st.title;$('vBoard').hidden=!!st.title;
+  if(st.title)$('vTitle').replaceChildren(mk('h2',st.title.h),...st.title.lines.map(t=>mk('p',t)));
+  const c=$('lvCode');c.hidden=!st.code;
+  if(c.dataset.k!==st.code){c.innerHTML=VCODE[st.code]||'';c.dataset.k=st.code;c.style.fontSize='';
+  }
+  c.querySelectorAll('[data-p]').forEach(s=>s.classList.toggle('on',st.hi.includes(s.dataset.p)));
+  const bs=st.bytes||[],mx=Math.max(1,...bs.map(b=>b.cells?b.cells.length:b.n));
+  $('vBytes').hidden=!bs.length;
+  $('vBytes').replaceChildren(...bs.map(b=>{const cells=b.cells||Array(b.n).fill(''),row=mk('div',null,b.cells?'vbrow bits':'vbrow'),box=mk('div',null,'cells');
+    box.style.setProperty('--c',COL[b.c]);box.style.width='calc((100% - 6.2em - 90px) * '+(cells.length/mx)+')';
+    box.append(...cells.map(t=>mk('span',t)));row.append(mk('b',b.lab),box,mk('em',b.tail||''));return row}));
+  const ab=st.arrs||[];$('vArr').hidden=!ab.length;
+  $('vArr').replaceChildren(...ab.map(bk=>{const blk=mk('div',null,'vablk'+(bk.sm?' sm':''));if(bk.cap)blk.append(mk('div',bk.cap,'vcap'));
+    for(const r of bk.rows){const row=mk('div',null,'varow'),cells=mk('div',null,'vcells');row.append(mk('b',r.name||''));
+      r.vals.forEach((v,i)=>{const c=mk('div',null,'vcell');for(const k of ['hi','bad','ok'])if((r[k]||[]).includes(i))c.classList.add(k);const t=mk('i',v);if(v==='?')t.classList.add('trash');c.append(t);if(!r.noidx)c.append(mk('small',(r.ix||'')+i));cells.append(c)});
+      for(const [lab,v,cls] of r.ghost||[]){const c=mk('div',null,'vcell ghost'+(cls?' '+cls:''));c.append(mk('i',v),mk('small',lab));cells.append(c)}
+      row.append(cells);blk.append(row)}
+    return blk}));
+  const rm=st.rooms||[];$('vRooms').hidden=!rm.length;
+  $('vRooms').replaceChildren(...rm.map(r=>{const d=mk('div',null,'vroom'+(r.on?' on':'')+(r.gone?' gone':''));d.append(mk('h5',r.n));
+    for(const [k,v] of Object.entries(r.v||{})){const [ty,val]=Array.isArray(v)?v:['int',v],b=mk('div',null,'vbx'),vb=mk('b',val);b.style.setProperty('--c',COL[ty]);if(val==='???')vb.classList.add('trash');if((r.hi||[]).includes(k))b.classList.add('on');b.append(vb,mk('span',k));d.append(b)}
+    if(r.ret)d.append(mk('span','return '+r.ret,'vret'));if(r.gone)d.append(mk('span','사라짐','vgone'));return d}));
+  const cp=st.chips||[];$('vChips').hidden=!cp.length;
+  $('vChips').replaceChildren(...cp.map(([big,sm,col])=>{const s=mk('span',big);s.style.setProperty('--c',col==='bad'?'#e5383b':col==='ok'?'#0fb38a':COL[{dbl:'double',chr:'char'}[col]||col||'int']);s.append(mk('small',sm));return s}));
+  const vars=st.vars||{},prevV=vPrevV||{};
+  $('vVars').replaceChildren(...Object.entries(vars).map(([k,v])=>{const [ty,val]=Array.isArray(v)?v:['int',v],b=mk('div',null,'vbx'),vb=mk('b',val);
+    b.style.setProperty('--c',COL[ty]);if(val==='???')vb.classList.add('trash');if((st.vhi||[]).includes(k))b.classList.add('on');
+    b.append(mk('small',ty),vb,mk('span',k));if(String(prevV[k])!==String(v)){b.classList.add('bump');setTimeout(()=>b.classList.remove('bump'),260)}return b}));vPrevV=vars;
+  $('vINote').hidden=!st.note;$('vINote').textContent=st.note||'';
+  $('vCalc').hidden=!st.calc;$('vCalc').textContent=st.calc||'';$('vCalc').classList.toggle('no',st.calcNo);
+  $('vOut').hidden=!st.out;$('vOut').textContent=(st.out||[]).join('\n');
+  if(st.code&&!$('vBoard').hidden){let fs=parseFloat(getComputedStyle(c).fontSize);const lim=$('vSub').getBoundingClientRect().top-8,col=c.parentElement;
+    while((c.scrollWidth>c.clientWidth+1||col.getBoundingClientRect().bottom>lim)&&fs>11){fs-=1;c.style.fontSize=fs+'px'}}
+  $('vSub').textContent=f.l[0];
+  const tot=V.flat.reduce((a,x)=>a+vEst(x.l),0),done=V.flat.slice(0,n).reduce((a,x)=>a+vEst(x.l),0);
+  $('vFill').style.width=(done/tot*100)+'%';$('vTm').textContent=vFmt(done/V.rate)+' / '+vFmt(tot/V.rate);
+}
+function vGo(n,play){vStop();V.pos=Math.max(0,Math.min(V.flat.length-1,n));$('vBig').hidden=true;vDraw(V.pos);if(play)vPlay()}
+function vPlay(){
+  if(V.pos>=V.flat.length){vGo(0,true);return}
+  V.playing=true;$('vPP').textContent='⏸';$('vBig').hidden=true;vSay();
+}
+function vSay(){
+  const tok=++V.tok,f=V.flat[V.pos];vDraw(V.pos);$('vProf').classList.add('talk');
+  let fired=false;const done=()=>{if(fired||tok!==V.tok)return;fired=true;clearTimeout(V.timer);$('vProf').classList.remove('talk');
+    V.timer=setTimeout(()=>{if(tok!==V.tok)return;V.pos++;if(V.pos<V.flat.length)vSay();else vEnd()},450/V.rate)};
+  const est=vEst(f.l)*1000/V.rate;
+  if(!V.mute&&V.voice){
+    const u=new SpeechSynthesisUtterance(vSpeak(f.l[2]||f.l[0]));u.lang='ko-KR';u.voice=V.voice;u.rate=V.rate;
+    u.onend=done;u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);
+    V.timer=setTimeout(done,est*2.2+3000);
+  }else V.timer=setTimeout(done,est);
+}
+function vEnd(){vStop();V.pos=V.flat.length;$('vFill').style.width='100%';const b=$('vBig');b.replaceChildren(mk('span','↺'),'다시 보기');b.hidden=false}
+function vToggle(){if(V.playing)vStop();else vPlay()}
+$('vX').addEventListener('click',vClose);
+$('vPP').addEventListener('click',vToggle);
+$('vScr').addEventListener('click',vToggle);
+$('vPrev').addEventListener('click',()=>{const f=V.flat[Math.min(V.pos,V.flat.length-1)];let n=V.flat.findIndex(x=>x.si===f.si);if(n===V.pos&&f.li===0)n=V.flat.findIndex(x=>x.si===Math.max(0,f.si-1));vGo(n,true)});
+$('vNextS').addEventListener('click',()=>{const f=V.flat[Math.min(V.pos,V.flat.length-1)];const n=V.flat.findIndex(x=>x.si===f.si+1);if(n>=0)vGo(n,true);else vEnd()});
+$('vMute').addEventListener('click',()=>{V.mute=!V.mute;$('vMute').textContent=V.mute?'🔇 소리 끔':'🔊 소리';vNoteUpd();if(V.playing)vGo(V.pos,true)});
+$('vRate').addEventListener('click',()=>{V.rate=V.rate===1?1.25:V.rate===1.25?.85:1;$('vRate').textContent='속도 '+V.rate+'×';vDraw(Math.min(V.pos,V.flat.length-1));if(V.playing)vGo(V.pos,true)});
+$('vProg').addEventListener('click',e=>{const r=$('vProg').getBoundingClientRect(),t=(e.clientX-r.left)/r.width*V.flat.reduce((a,x)=>a+vEst(x.l),0);let acc=0,n=0;for(;n<V.flat.length-1;n++){acc+=vEst(V.flat[n].l);if(acc>t)break}vGo(n,true)});
+const more=k=>[DET[k].t+' 자세히',()=>showDetail(DET[k])];
+const heartsTxt=()=>'❤'.repeat(Math.max(0,H.hearts))||'없음';
+function stageClear(winText,dk){
+  const D=MODES[S.mode].data,last=S.i===D.length-1,st=Math.max(1,3-H.fails);H.stars[S.i]=st;S.score+=st*10;pop('+'+st*10);
+  let bonus='';if(H.fails===0&&H.hearts<5){H.hearts++;bonus='<p>❤ 실수 없이 통과! 하트 +1</p>'}
+  hud();addLog(D[S.i].name,H.fails===0,'→ 클리어 '+'⭐'.repeat(st));
+  showNote({c:'var(--yes)',head:'스테이지 클리어! '+'⭐'.repeat(st),body:[html(`<p>${esc(winText)}</p>`+bonus)],hint:'다 읽었으면 다음 스테이지로!',btn:last?'결과 보기 ▶':'다음 스테이지 ▶',more:more(dk),
+    next:()=>{note.hidden=true;if(last)finish(true);else{S.i++;render()}}});
+}
+function loseHeart(){H.fails++;H.hearts--;hud();shake();return H.hearts<=0}
+function finish(clear){
+  S.run=false;S.tok++;const D=MODES[S.mode].data,tot=H.stars.reduce((a,b)=>a+(b||0),0),max=D.length*3,pct=tot/max;
+  const big=!tot?'':pct>=.9?'★★★':pct>=.6?'★★☆':'★☆☆';
+  const msg=clear?(pct>=.9?'완벽해요! 함수 마스터예요.':pct>=.6?'잘했어요! 함수의 호출과 반환을 거의 정확히 다뤄요.':'클리어! 별이 적은 스테이지를 한 번 더 해 보세요.'):`하트를 모두 써서 ${S.i+1}번 스테이지에서 멈췄어요. 개념 카드를 읽고 다시 도전해 보세요!`;
+  showNote({c:clear?'var(--int)':'var(--no)',head:(clear?'🏆 '+MODES[S.mode].name+' 완료! ':'💔 게임 오버 ')+big,
+    body:[`모은 별 ${tot} / ${max} · 점수 ${S.score}점. ${msg}`,mk('br'),mk('small',D.map((s,i)=>`${i+1}. ${s.name} ${H.stars[i]?'⭐'.repeat(H.stars[i]):'—'}`).join('   ')),mk('br'),'오른쪽 개념 카드를 누르면 자세한 설명이 나와요.'],
+    btn:'처음부터 다시 ▶',next:()=>{note.hidden=true;start()}});
+}
+
+/* ================= ① 실행 추적 엔진 ================= */
+const TR={st:null,si:0,cur:-1,fr:'',out:[],wait:null};
+function parseFr(s){return s.split('|').map(p=>{const [n,v]=p.split(':');return{n,v:v?v.split(',').map(x=>x.split('=')):[]}})}
+function drawFr(prev){
+  const F=parseFr(TR.fr),P=prev?parseFr(prev):[];
+  $('tFr').replaceChildren(...F.map((f,k)=>{
+    const r=mk('div',null,'room'+(k===F.length-1?' now':''));const h=mk('h5',f.n+'의 방 ');h.append(mk('small',k===F.length-1?'지금 실행 중':'기다리는 중'));r.append(h);
+    const vs=mk('div',null,'vs');
+    if(!f.v.length)vs.append(mk('span','변수 없음','none'));
+    for(const [a,b] of f.v){const old=P[k]&&P[k].n===f.n&&P[k].v.find(x=>x[0]===a);const e=mk('span',`${a} = ${b}`,'v');if(prev&&(!old||old[1]!==b))e.classList.add('chg');vs.append(e)}
+    r.append(vs);return r}));
+}
+function tMsg(t,c){const m=$('tMsg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+function renderTrace(st){
+  TR.st=st;TR.si=0;TR.cur=st.start;TR.fr=st.fr0;TR.out=[];
+  $('tSign').innerHTML=`<b>${S.i+1}. ${esc(st.name)}</b> · ${st.sign}`;
+  const fnEnd=st.start;
+  $('tCode').replaceChildren(...st.code.map((t,j)=>{const li=mk('li');li.dataset.l=j;if(j<fnEnd)li.classList.add('fn');li.append(mk('span',String(j+1),'ln'),...codeNodes(t));return li}));
+  drawFr();$('tCon').textContent='';hiCur();traceStep(true);
+}
+function hiCur(){$('tCode').querySelectorAll('li').forEach(li=>{li.classList.toggle('now',+li.dataset.l===TR.cur);li.classList.remove('wrong')})}
+function traceStep(first){
+  const s=TR.st.steps[TR.si];TR.wait=s;$('tNext').disabled=true;$('tCh').replaceChildren();
+  if(s.q){tMsg('❓ '+s.q,'');$('tCh').replaceChildren(...s.ch.map(c=>{const b=mk('button',c);b.addEventListener('click',()=>traceAnswer({ch:c},b));return b}))}
+  else tMsg((first?'▶ 프로그램은 항상 main에서 시작해요. ':'')+'다음에 실행될 줄을 누르세요.','');
+}
+function traceApply(s){
+  const prev=TR.fr;if(s.ln!=null){TR.cur=s.ln;const li=$('tCode').querySelector(`li[data-l="${s.ln}"]`);if(li)li.classList.add('done')}
+  if(s.fr){TR.fr=s.fr}drawFr(prev);
+  if(s.out!=null){TR.out.push(s.out);$('tCon').textContent=TR.out.join('\n')}
+  hiCur();
+}
+function traceAnswer(pick,btn){
+  const s=TR.wait;if(!s||!S.run||!note.hidden||!det.hidden)return;
+  let ok,picked,right;
+  if(s.q){ok=pick.ch===s.ans;picked=pick.ch;right=s.ans;$('tCh').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.textContent===s.ans)b.classList.add('good');else if(b===btn)b.classList.add('bad')})}
+  else{ok=pick.ln===s.ln;picked=(pick.ln+1)+'번 줄';right=(s.ln+1)+'번 줄'}
+  TR.wait=null;
+  if(ok){S.score+=5;hud();traceApply(s);tMsg('✔ '+s.ex,'t');$('tNext').disabled=false;$('tNext').focus({preventScroll:true});return}
+  const over=loseHeart();
+  if(!s.q){const li=$('tCode').querySelector(`li[data-l="${pick.ln}"]`);if(li)li.classList.add('wrong')}
+  addLog(s.q?s.q.slice(0,14)+'…':TR.st.code[s.ln].trim(),false,'→ '+picked);
+  const line=s.q?'':`<div class="trace">${s.ln+1}: ${esc(TR.st.code[s.ln].trim())}</div>`;
+  showNote({c:'var(--no)',head:`앗! 정답은 ${right}`,body:[html(`${line}<p>${esc(s.ex)}</p><p>고른 것: ${esc(picked)} · 남은 하트 ${heartsTxt()}</p>`)],
+    hint:'정답대로 실행하고 계속해요.',btn:over?'결과 보기 ▶':'계속 ▶',more:more(TR.st.det),
+    next:()=>{note.hidden=true;if(over){finish(false);return}traceApply(s);traceNext()}});
+}
+function traceNext(){TR.si++;if(TR.si<TR.st.steps.length)traceStep();else{TR.cur=-1;hiCur();stageClear(TR.st.win,TR.st.det)}}
+$('tCode').addEventListener('click',e=>{const li=e.target.closest('li');if(!li||!TR.wait||TR.wait.q)return;traceAnswer({ln:+li.dataset.l})});
+$('tNext').addEventListener('click',()=>{if($('tNext').disabled||!note.hidden)return;$('tNext').disabled=true;traceNext()});
+
+/* ================= ②③ 조립 엔진 ================= */
+const B={st:null,cfg:null};
+function renderBuild(st){
+  B.st=st;B.cfg={...st.cfg};
+  $('bSign').innerHTML=`<b>${S.i+1}. ${esc(st.name)}</b> · ${st.sign}`;
+  $('bIco').textContent=S.mode==='make'?'🏭':'🧩';
+  bCode();bTests();bMsg('카드와 숫자를 바꾸고 ▶ 실행!','');
+}
+function bW(k){
+  const st=B.st,c=B.cfg,f=st.F[k];
+  if(typeof f[0]==='string'){const t=f[c[k]],ty=['int','void','double'].includes(t);return `<button class="card${ty?' ty':''}" data-c="${k}">${esc(t)}</button>`}
+  return `<span class="dial"><button data-k="${k}" data-d="1" aria-label="올리기">▲</button><b>${c[k]}</b><button data-k="${k}" data-d="-1" aria-label="내리기">▼</button></span>`;
+}
+function bCode(){$('bCode').innerHTML=B.st.code(B.cfg,bW,B.st.tests[0]).map(h=>`<div class="pl">${h}</div>`).join('')}
+const showOut=o=>o===''?'(출력 없음)':String(o);
+function bTests(res){
+  const st=B.st,head=mk('h4',S.mode==='make'?'🧪 공장 시험 (모두 통과해야 해요)':st.tests.length>1?'🧪 점검 (값을 바꿔 여러 번)':'🖥 출력 목표');
+  $('bTests').replaceChildren(head,...st.tests.map((t,j)=>{
+    const r=res&&res[j],row=mk('div',null,'trow'+(r?(r.ok?' ok':' bad'):''));
+    row.append(mk('span',st.lab(t)),mk('span',r?`${showOut(r.out)} ${r.ok?'✔':'✖ (목표 '+st.expect(t)+')'}`:`목표 ${showOut(st.expect(t))}`));return row}));
+}
+function bMsg(t,c){const m=$('bMsg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+$('bCode').addEventListener('click',e=>{
+  if(S.busy||!note.hidden)return;const b=e.target.closest('button');if(!b)return;const st=B.st,c=B.cfg;
+  if(b.dataset.k){const k=b.dataset.k,[lo,hi]=st.F[k];c[k]=Math.max(lo,Math.min(hi,c[k]+(+b.dataset.d)))}
+  else if(b.dataset.c){const k=b.dataset.c;c[k]=(c[k]+1)%st.F[k].length}
+  bCode();bTests();bMsg('카드와 숫자를 바꾸고 ▶ 실행!','');
+});
+async function bRun(){
+  if(S.busy||!S.run||!note.hidden||!det.hidden)return;
+  const st=B.st,cfg={...B.cfg};S.busy=true;const tok=++S.tok;$('bRun').disabled=true;$('bReset').disabled=true;
+  bTests();$('bIco').classList.add('on');bMsg(S.mode==='make'?'🏭 기계 가동 중…':'▶ 실행 중…','');
+  await sleep(500);if(tok!==S.tok)return;
+  const r0=st.run(cfg,st.tests[0]);let res=null,err=null;
+  if(r0.err)err=r0;
+  else{
+    res=[];
+    for(let j=0;j<st.tests.length;j++){
+      const t=st.tests[j],r=st.run(cfg,t);r.ok=String(r.out)===String(st.expect(t));res.push(r);
+      bTests(res);const row=$('bTests').querySelectorAll('.trow')[j];row.classList.add('now');
+      await sleep(650);if(tok!==S.tok)return;row.classList.remove('now');
+    }
+  }
+  $('bIco').classList.remove('on');S.busy=false;$('bRun').disabled=false;$('bReset').disabled=false;
+  const codeTxt=$('bCode').innerText.replace(/ ⇅/g,'').replace(/[▲▼]\n?/g,'');
+  if(res&&res.every(r=>r.ok)){bMsg('✔ 모두 통과!','t');await sleep(400);stageClear(st.win,st.det);return}
+  const over=loseHeart();let head,body;
+  if(err){head=err.head?err.head+' 🚫':'컴파일 오류 🚫';body=`<p>${esc(err.err)}</p>`;bMsg('🚫 '+head,'f')}
+  else{
+    const bad=res.filter(r=>!r.ok),whys=[...new Set(bad.map(r=>r.why).filter(Boolean))];
+    head=st.tests.length>1?`${st.tests.length}번 중 ${bad.length}번 틀렸어요 🔧`:`출력이 목표와 달라요 🔧`;
+    body=`<div class="trace">${esc(res.map((r,j)=>`${st.lab(st.tests[j])} → ${showOut(r.out)} ${r.ok?'✔':'✖ (목표 '+st.expect(st.tests[j])+')'}`).join('\n'))}</div>`+whys.map(w=>`<p>${esc(w)}</p>`).join('');
+    bMsg('✖ '+head,'f');
+  }
+  addLog(st.name,false,'→ '+head);
+  showNote({c:'var(--no)',head,body:[html(`${body}<div class="hintx">💡 힌트: ${esc(st.hint)}</div><p>남은 하트 ${heartsTxt()}</p>`)],
+    hint:'코드를 고쳐서 다시 실행해 보세요.',btn:over?'결과 보기 ▶':'코드 고치기 ▶',more:more(st.det),
+    next:()=>{note.hidden=true;if(over)finish(false);else bMsg('카드와 숫자를 바꾸고 ▶ 실행!','')}});
+}
+$('bRun').addEventListener('click',bRun);
+$('bReset').addEventListener('click',()=>{if(S.busy||!note.hidden)return;renderBuild(B.st)});
+
+/* ================= 모드 ================= */
+function render(){
+  S.busy=false;H.fails=0;hud();const st=MODES[S.mode].data[S.i];
+  const tr=S.mode==='trace';$('secT').hidden=!tr;$('secB').hidden=tr;
+  $('bIco').classList.remove('on');$('bRun').disabled=false;$('bReset').disabled=false;
+  if(tr)renderTrace(st);else renderBuild(st);
+}
+function start(){Object.assign(S,{run:true,busy:false,i:0,score:0});Object.assign(H,{hearts:5,stars:[],fails:0});S.tok++;note.hidden=true;det.hidden=true;ov.hidden=true;render()}
+function setMode(m){
+  S.mode=m;S.run=false;S.busy=false;S.tok++;S.i=0;S.score=0;Object.assign(H,{hearts:5,stars:[],fails:0});note.hidden=true;det.hidden=true;
+  for(const k in MODES)$('t-'+k).setAttribute('aria-pressed',k===m);
+  render();$('ovT').textContent=MODES[m].name;$('ovP').textContent=MODES[m].intro;ov.hidden=false;
+}
+for(const k in MODES)$('t-'+k).addEventListener('click',()=>setMode(k));
+$('go').addEventListener('click',start);
+$('next').addEventListener('click',()=>{if(onNext)onNext()});
+$('nMore').addEventListener('click',()=>{if(onMore)onMore()});
+$('cards').replaceChildren(...CARDS.map(k=>{const b=mk('button',DET[k].t,VIDEOS[k]?'hasv':null);b.addEventListener('click',()=>showDetail(DET[k]));return b}));
+addEventListener('keydown',e=>{
+  if(!vid.hidden){if(e.key==='Escape')vClose();else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();vToggle()}else if(e.key==='ArrowRight')$('vNextS').click();else if(e.key==='ArrowLeft')$('vPrev').click();return}
+  if(e.key==='Escape'&&!det.hidden){det.hidden=true;return}
+  if(!det.hidden)return;
+  if(!note.hidden&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(onNext)onNext();return}
+  if(note.hidden&&!$('secT').hidden&&!$('tNext').disabled&&(e.key==='Enter'||e.key===' ')){e.preventDefault();$('tNext').click()}
+});
+setMode('trace');
+}
+</script>
+<style>@media(max-width:600px){header .brand{flex-wrap:wrap;row-gap:8px}header .brand>a:first-child{margin-right:100px!important}}</style><script>(function(){var a=document.createElement('a');a.href='c.html';a.textContent='◀ 게임 목록';
+a.style.cssText='display:inline-flex;align-items:center;flex:none;margin-right:12px;padding:8px 14px;border-radius:12px;background:#fff;color:#241a3a;border:3px solid #241a3a;box-shadow:0 3px 0 #241a3a;font:800 15px system-ui,sans-serif;text-decoration:none;white-space:nowrap';
+var b=document.querySelector('header .brand');if(b)b.insertBefore(a,b.firstChild);else{a.style.position='fixed';a.style.left='10px';a.style.top='10px';a.style.zIndex='9999';document.body.appendChild(a)}})();</script></body>
+</html>
